@@ -475,19 +475,10 @@
     if (sleeping) renderSaver();
   }
 
-  /** Kolejność stron na pasku i dla gestów „następna/poprzednia”.
-      Z wybraną stroną główną (i co najmniej 3 stronami) główna jest na środku. Strona z gestu „w lewo”
-      stoi po prawej (palec w lewo odsłania to, co jest po prawej), strona z gestu „w prawo” po lewej;
-      reszta po kolei, na zmianę, żeby po obu stronach było podobnie dużo. */
+  /** Kolejność stron na pasku i dla gestów „następna/poprzednia”: dokładnie jak na liście stron w edytorze
+      (od 0.1.39; wcześniej strona główna szła na środek, co myliło po ręcznym ułożeniu stron). */
   function navOrder() {
-    const all = pages.map((p, i) => i);
-    if (!dash.home || pages.length < 3) return all;
-    const hi = homeIndex(), g = dash.gestures || {}, used = new Set([hi]), left = [], right = [];
-    const target = d => { const x = g[d] || {}; return x.kind === 'page' ? pages.findIndex(p => p.name === x.page && !p.extra) : -1; };
-    const put = (side, i) => { if (i >= 0 && !used.has(i)) { side.push(i); used.add(i); } };
-    put(right, target('left')); put(left, target('right'));
-    all.forEach(i => { if (!used.has(i)) put(right.length <= left.length ? right : left, i); });
-    return left.reverse().concat(hi, right);
+    return pages.map((p, i) => i);
   }
 
   function renderNav() {
@@ -562,14 +553,13 @@
   /** Dokąd prowadzi gest w danym kierunku, jeśli zmienia stronę (inaczej -1); bez wykonywania go. */
   /** Rodzaj gestu po uwzględnieniu paska stron. Przy widocznym pasku przesunięcie w poziomie zawsze idzie
       do sąsiedniej kropki (w lewo = następna, w prawo = poprzednia), żeby strona nie przeskakiwała
-      w inne miejsce niż pokazuje pasek. Wybrana strona z gestu stoi obok głównej (navOrder), więc ze strony
-      głównej i tak trafia się na nią. Akcje (wygaszacz, dzwonek, usługa…) działają bez zmian. */
+      w inne miejsce niż pokazuje pasek (kolejność = lista stron w edytorze). Akcje (wygaszacz, dzwonek,
+      usługa…) i gesty w pionie działają bez zmian. */
   function kindOf(dir) {
     const g = (dash.gestures || {})[dir] || {};
     let kind = g.kind || 'default';
     if (kind === 'default') kind = { left: 'next', right: 'prev' }[dir] || 'none';
-    if ((dir === 'left' || dir === 'right') && navStyle() !== 'none' && ['page', 'home'].includes(kind)
-      && !(kind === 'page' && page === homeIndex())) kind = dir === 'left' ? 'next' : 'prev';
+    if ((dir === 'left' || dir === 'right') && navStyle() !== 'none' && ['page', 'home'].includes(kind)) kind = dir === 'left' ? 'next' : 'prev';
     return kind;
   }
 

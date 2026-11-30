@@ -247,6 +247,10 @@ Zgłoszenie: „mam najnowszą wersję, ale wielu funkcji nie mam w edytorze”.
 
 - Lista stron w edytorze (`palette()`): przy wybranej stronie ↑↓, każdą stronę można przeciągnąć na inną (`.prow`, HTML5 drag, `this._dragPage`). Właściciel nie znalazł „Wcześniej/Później” w ustawieniach strony. Strona główna i gesty odnoszą się do nazw stron, więc kolejność ich nie psuje.
 
+### v0.1.39
+
+- `navOrder()` = kolejność listy stron (koniec ze stroną główną na środku z v0.1.14; właściciel układa strony sam i oczekiwał, że pierwsza z listy będzie skrajnie lewa). `kindOf()`: przy widocznym pasku „Wybrana strona”/„Strona główna” w poziomie zawsze → sąsiednia kropka (bez wyjątku dla strony głównej). Opisy w zakładce Gesty zmienione.
+
 ## Instalacja przez HACS
 
 Właściciel chce instalować PanelPilot z GitHuba przez HACS. To **integracja**, nie dodatek Supervisora. HACS nie widzi prywatnych repozytoriów. Kiedy właściciel się zgodzi:
