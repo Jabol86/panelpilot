@@ -12,6 +12,8 @@ button.icon { width: 36px; padding: 0; display: grid; place-items: center; flex:
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--e-acc); outline-offset: 1px; }
 input:not([type=checkbox]):not([type=color]):not([type=range]), select, textarea { width: 100%; min-width: 0; min-height: 36px; padding: 6px 10px; border: 1px solid var(--e-line); border-radius: 8px; background: var(--e-bg); }
 input[type=color] { width: 44px; height: 32px; padding: 2px; border: 1px solid var(--e-line); border-radius: 8px; background: none; }
+.st.also { margin: 0 0 6px 10px; padding: 6px 8px; border-left: 3px solid var(--e-acc); display: grid; gap: 6px; }
+.st.also b { font-size: 12px; text-transform: uppercase; color: var(--e-acc); }
 .hexpick { display: inline-flex; gap: 6px; align-items: center; min-width: 0; }
 .hexpick { flex: 1; }
 .hexpick input[type=color] { flex: none; width: 38px; }

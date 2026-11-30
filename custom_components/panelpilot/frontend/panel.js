@@ -226,7 +226,7 @@
 
   const ENTITY_FIELDS = ['entity', 'entity2', 'state_entity', 'pv', 'home', 'grid', 'battery', 'output', 'remote', 'timerEntity'];
   const entitiesOf = t => {
-    const def = widgets[t.type], rules = Array.isArray(t.rules) ? t.rules.map(r => r && r.entity) : [];
+    const def = widgets[t.type], rules = Array.isArray(t.rules) ? t.rules.flatMap(r => r ? [r.entity].concat(Array.isArray(r.also) ? r.also.map(c => c && c.entity) : []) : []) : [];
     return ENTITY_FIELDS.map(f => t[f]).concat(Array.isArray(t.entities) ? t.entities : [], def && def.entities ? def.entities(t) : [], rules).filter(DP.isEntity);
   };
 
@@ -234,6 +234,13 @@
   const ANIMS = ['pulse', 'spin', 'blink', 'bounce', 'glow', 'shake'];
   /** Czy warunek jest spełniony; encja pusta = encja kafelka. */
   function ruleHit(r, t) {
+    // Dodatkowe warunki (`also`): „i” = wszystkie muszą być spełnione, „lub” = wystarczy jeden.
+    const more = Array.isArray(r.also) ? r.also.filter(c => c && c.op) : [];
+    if (!more.length) return condHit(r, t);
+    const all = [r].concat(more);
+    return r.join === 'or' ? all.some(c => condHit(c, t)) : all.every(c => condHit(c, t));
+  }
+  function condHit(r, t) {
     const id = DP.isEntity(r.entity) ? r.entity : t.entity, s = Panel.state(id);
     if (!s) return false;
     const v = String(r.value == null ? '' : r.value).trim(), n = parseFloat(s.state);

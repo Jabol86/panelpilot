@@ -231,6 +231,10 @@ Zgłoszenie: „mam najnowszą wersję, ale wielu funkcji nie mam w edytorze”.
 - Kolory: `hexPick()` = próbnik + pole HEX (przyjmuje `ee1c25`, `#e12`); także kolory motywu. Kolory kafelka i warunku jeden pod drugim (w dwóch kolumnach pole HEX się nie mieściło).
 - Właściciel potwierdził na panelu licznik czasu (Furtka/Brama „Otwarta od 26 min”).
 
+### v0.1.35
+
+- Warunki złożone: `rule.also` = [{entity?, op, value}], `rule.join` = `and` (domyślnie, wszystkie) / `or` (którykolwiek). panel.js: `ruleHit` łączy, `condHit` sprawdza jeden; encje z `also` w `entitiesOf`. Edytor: `alsoFields()` („+ Dodaj drugi warunek (i / lub)”, „Łączenie warunków”). Sprawdzone na atrapie.
+
 ## Instalacja przez HACS
 
 Właściciel chce instalować PanelPilot z GitHuba przez HACS. To **integracja**, nie dodatek Supervisora. HACS nie widzi prywatnych repozytoriów. Kiedy właściciel się zgodzi:

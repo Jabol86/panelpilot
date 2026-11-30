@@ -716,6 +716,7 @@ class PanelPilotEditor extends HTMLElement {
         group('Gdy encja', this.entityPicker(r.entity, null, v => set('entity', v, true)), r.entity ? null : h('small', { class: 'dim' }, 'Pusta = encja tego kafelka')),
         h('div', { class: 'row2' }, select(r.op || 'on', RULE_OPS, v => set('op', v, true)),
           needsValue ? text(r.value, v => set('value', v), { placeholder: r.op === 'gt' || r.op === 'lt' ? 'np. 25' : 'np. open' }) : h('span')),
+        ...this.alsoFields(r, i, upd),
         this.color('Kolor podświetlenia', r.color, v => set('color', v)), this.color('Tło kafelka', r.bg, v => set('bg', v)),
         h('div', { class: 'row2' },
           field('Podświetlenie', select(r.lit == null ? '' : r.lit ? '1' : '0', [['', 'Jak zwykle'], ['1', 'Podświetl'], ['0', 'Bez podświetlenia']], v => set('lit', v === '' ? null : v === '1', true))),
@@ -727,6 +728,28 @@ class PanelPilotEditor extends HTMLElement {
     });
     out.push(h('div', { class: 'btns', style: 'justify-content:flex-start' },
       h('button', { onclick: () => upd(list => list.push({ op: 'on', color: '#ee1c25', lit: true })) }, '+ Warunek')));
+    return out;
+  }
+
+  /** Dodatkowe warunki w jednym warunku: „i” (wszystkie) albo „lub” (którykolwiek), np. brama otwarta i jest noc. */
+  alsoFields(r, i, upd) {
+    const also = Array.isArray(r.also) ? r.also : [];
+    const edit = (fn, key) => upd(list => { const x = list[i]; x.also = (x.also || []).map(c => Object.assign({}, c)); fn(x.also, x); if (!x.also.length) { delete x.also; delete x.join; } }, key);
+    const out = [];
+    if (also.length) out.push(field(this.lbl('Łączenie warunków', '„Wszystkie” – kafelek zmienia się tylko, gdy spełnione są wszystkie warunki naraz. „Którykolwiek” – wystarczy jeden.'),
+      select(r.join === 'or' ? 'or' : 'and', [['and', 'Wszystkie naraz (i)'], ['or', 'Którykolwiek (lub)']], v => edit((l, x) => { if (v === 'or') x.join = 'or'; else delete x.join; }))));
+    also.forEach((c, j) => {
+      const setC = (k, v, full) => edit(l => { if (v === '' || v == null) delete l[j][k]; else l[j][k] = v; }, full ? null : 'r' + i + 'a' + j + k);
+      const nv = ['eq', 'ne', 'gt', 'lt'].includes(c.op);
+      out.push(h('div', { class: 'st also' },
+        h('div', { style: 'display:flex;gap:6px;align-items:center' }, h('b', { style: 'flex:1' }, r.join === 'or' ? 'lub' : 'i'),
+          h('button', { class: 'icon danger', 'aria-label': 'Usuń ten warunek', onclick: () => edit(l => l.splice(j, 1)) }, '×')),
+        this.entityPicker(c.entity, null, v => setC('entity', v, true)), c.entity ? null : h('small', { class: 'dim' }, 'Pusta = encja tego kafelka'),
+        h('div', { class: 'row2' }, select(c.op || 'on', RULE_OPS, v => setC('op', v, true)),
+          nv ? text(c.value, v => setC('value', v), { placeholder: c.op === 'gt' || c.op === 'lt' ? 'np. 25' : 'np. open' }) : h('span'))));
+    });
+    out.push(h('div', { class: 'btns', style: 'justify-content:flex-start;margin:4px 0 8px' },
+      h('button', { onclick: () => edit(l => l.push({ op: 'on' })) }, also.length ? '+ Kolejny warunek' : '+ Dodaj drugi warunek (i / lub)')));
     return out;
   }
 
