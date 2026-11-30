@@ -162,6 +162,15 @@ input[type=range] { accent-color: var(--on); min-width: 0; height: 40px; width: 
 .cam iframe { pointer-events: none; }
 .cam-note { position: absolute; left: 10px; bottom: 8px; display: flex; gap: 8px; align-items: center; padding: 4px 10px; border-radius: 10px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 14px; }
 .cam-note .ic { width: 20px; height: 20px; }
+/* Kamera na cały ekran (dotknięcie kafelka kamery). */
+.camfull { position: absolute; inset: 0; z-index: 60; background: #000; display: flex; align-items: center; justify-content: center; animation: pp-camin .18s ease-out; }
+.camfull img, .camfull iframe { width: 100%; height: 100%; object-fit: contain; border: 0; pointer-events: none; }
+.camfull-bar { position: absolute; left: 0; right: 0; top: 0; display: flex; gap: 10px; align-items: center; padding: 10px 12px 18px 16px; color: #fff; font-size: 16px;
+  background: linear-gradient(rgba(0, 0, 0, .65), transparent); }
+.camfull-bar .ic { width: 22px; height: 22px; }
+.camfull-bar span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.camfull-x { width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .35); background: rgba(0, 0, 0, .45); color: #fff; font-size: 30px; line-height: 1; }
+@keyframes pp-camin { from { opacity: 0; transform: scale(.97); } }
 
 .fill { position: absolute; inset: 0; background: color-mix(in srgb, var(--accent) 38%, transparent); transform: scaleX(0); transform-origin: left; transition: transform .15s; }
 .holding .fill { transform: scaleX(1); transition: transform var(--hold, .9s) linear; }

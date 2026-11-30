@@ -197,7 +197,7 @@
   });
 
   P.widget('camera', {
-    name: 'Kamera', icon: 'camera', group: 'Podgląd', size: [6, 4], fields: [E('Kamera', ['camera', 'image']), { k: 'stream', l: 'Adres strony z podglądem na żywo (opcjonalnie)', t: 'text' }, { k: 'every', l: 'Odświeżaj co (s)', t: 'number' }], noIcon: true,
+    name: 'Kamera', icon: 'camera', group: 'Podgląd', size: [6, 4], fields: [E('Kamera', ['camera', 'image']), { k: 'stream', l: 'Adres strony z podglądem na żywo (opcjonalnie)', t: 'text' }, { k: 'every', l: 'Odświeżaj co (s)', t: 'number' }, { k: 'full', l: 'Dotknięcie otwiera kamerę na cały ekran', t: 'bool', def: true, tip: 'Podgląd zamkniesz dotknięciem albo przyciskiem ×; sam zamyka się po 3 minutach. Kamera domofonu zamiast tego otwiera okno domofonu.' }], noIcon: true,
     mount(el, t) {
       const body = document.createElement('div'), live = /^https?:\/\//.test(t.stream || '') && !P.ha.preview, img = document.createElement('img'), note = document.createElement('div');
       body.className = 'cam'; img.alt = ''; note.className = 'cam-note';
@@ -222,8 +222,48 @@
       return () => clearInterval(timer);
     },
     update() {},
-    tap: t => { if (t.entity && t.entity === P.doorbellConfig.camera) P.doorbell.open(); },
+    // Dotknięcie: kamera domofonu otwiera okno domofonu, pozostałe – podgląd na cały ekran (chyba że `full` = false).
+    tap: t => {
+      if (t.entity && t.entity === P.doorbellConfig.camera) return P.doorbell.open();
+      if (t.full !== false) camFull(t);
+    },
   });
+
+  /** Kamera na cały ekran: obraz odświeżany co sekundę (albo strona z podglądem na żywo).
+      Zamyka dotknięcie, przycisk ×, wygaszacz albo upływ 3 minut. Do tego czasu wygaszacz czeka. */
+  function camFull(t) {
+    if (P.ha.preview) return;
+    const old = document.querySelector('.camfull');
+    if (old) old.remove();
+    const live = /^https?:\/\//.test(t.stream || '');
+    const box = document.createElement('div'), img = document.createElement('img'), bar = document.createElement('div');
+    box.className = 'camfull'; img.alt = '';
+    bar.className = 'camfull-bar';
+    bar.innerHTML = ic('camera') + '<span></span><button class="camfull-x" aria-label="Zamknij">×</button>';
+    bar.querySelector('span').textContent = t.name || P.name(t.entity) || 'Kamera';
+    if (live) { const f = document.createElement('iframe'); f.src = t.stream; f.allow = 'autoplay'; box.append(f); } else box.append(img);
+    box.append(bar);
+    let busy = false;
+    const load = () => {
+      if (live || busy || !P.ha.online) return;
+      const src = P.ha.image(t.entity);
+      if (!src) return;
+      busy = true;
+      const n = new Image();
+      n.onload = () => { img.src = src; busy = false; };
+      n.onerror = () => { busy = false; };
+      n.src = src;
+    };
+    const started = Date.now();
+    const close = () => { clearInterval(timer); box.remove(); P.busy = false; };
+    const timer = setInterval(() => { if (P.sleeping || Date.now() - started > 180000 || !box.isConnected) return close(); load(); }, Math.max(1, Math.min(+t.every || 1, 2)) * 1000);
+    // Dotyk na podglądzie nie przesuwa stron pod spodem.
+    ['pointerdown', 'pointermove', 'pointerup'].forEach(e => box.addEventListener(e, x => x.stopPropagation()));
+    box.addEventListener('click', e => { e.stopPropagation(); close(); });
+    P.busy = true;
+    (document.getElementById('root') || document.body).append(box);
+    load();
+  }
 
   P.widget('energy', {
     name: 'Przepływ energii', icon: 'bolt', group: 'Podgląd', size: [6, 2], fields: [E('Produkcja PV', ['sensor'], 'pv'), E('Zużycie domu', ['sensor'], 'home'), E('Sieć (+ pobór, − oddawanie)', ['sensor'], 'grid')], noIcon: true, noEntity: true,

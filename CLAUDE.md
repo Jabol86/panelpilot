@@ -251,6 +251,10 @@ Zgłoszenie: „mam najnowszą wersję, ale wielu funkcji nie mam w edytorze”.
 
 - `navOrder()` = kolejność listy stron (koniec ze stroną główną na środku z v0.1.14; właściciel układa strony sam i oczekiwał, że pierwsza z listy będzie skrajnie lewa). `kindOf()`: przy widocznym pasku „Wybrana strona”/„Strona główna” w poziomie zawsze → sąsiednia kropka (bez wyjątku dla strony głównej). Opisy w zakładce Gesty zmienione.
 
+### v0.1.40
+
+- Kafelek kamery: dotknięcie otwiera `camFull()` w widgets.js (`.camfull` w `#root`, obraz co 1–2 s albo iframe `stream`); zamyka dotknięcie, ×, wygaszacz albo 3 min; w tym czasie `P.busy = true`. Pole `full` (domyślnie tak). Kamera domofonu dalej otwiera okno domofonu. Sprawdzone na atrapie bez obrazu.
+
 ## Instalacja przez HACS
 
 Właściciel chce instalować PanelPilot z GitHuba przez HACS. To **integracja**, nie dodatek Supervisora. HACS nie widzi prywatnych repozytoriów. Kiedy właściciel się zgodzi:
