@@ -12,6 +12,11 @@ button.icon { width: 36px; padding: 0; display: grid; place-items: center; flex:
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--e-acc); outline-offset: 1px; }
 input:not([type=checkbox]):not([type=color]):not([type=range]), select, textarea { width: 100%; min-width: 0; min-height: 36px; padding: 6px 10px; border: 1px solid var(--e-line); border-radius: 8px; background: var(--e-bg); }
 input[type=color] { width: 44px; height: 32px; padding: 2px; border: 1px solid var(--e-line); border-radius: 8px; background: none; }
+.hexpick { display: inline-flex; gap: 6px; align-items: center; min-width: 0; }
+.hexpick { flex: 1; }
+.hexpick input[type=color] { flex: none; width: 38px; }
+.hexpick input.hex { flex: 1; width: 0; max-width: 110px; min-width: 80px; padding-left: 6px; padding-right: 4px; font-family: ui-monospace, Consolas, monospace; text-transform: lowercase; }
+.hexpick input.hex.bad { border-color: var(--error-color, #db4437); }
 input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--e-acc); }
 textarea.code { font: 13px/1.5 Consolas, monospace; resize: vertical; white-space: pre; tab-size: 2; min-height: 90px; }
 svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }

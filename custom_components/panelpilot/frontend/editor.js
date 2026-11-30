@@ -9,6 +9,8 @@ const LAYOUTS = [['column', 'Ikona nad tekstem'], ['row', 'Ikona obok tekstu'], 
 const ICON_SIZES = [['S', 'Mała'], ['M', 'Zwykła'], ['L', 'Duża'], ['XL', 'Bardzo duża'], ['XXL', 'Ogromna']];
 const ALIGN_H = [['left', 'Do lewej'], ['center', 'Na środku'], ['right', 'Do prawej']];
 const ALIGN_V = [['top', 'Do góry'], ['center', 'Na środku'], ['bottom', 'Do dołu']];
+/** Pola wyglądu kafelka, które „Kopiuj wygląd” przenosi na inne kafelki. */
+const TILE_LOOK = ['bg', 'color', 'iconBg', 'text', 'layout', 'iconSize', 'align', 'valign', 'anim', 'showName', 'showState'];
 const ANIMS = [['pulse', 'Pulsowanie'], ['spin', 'Obracanie (wentylator)'], ['blink', 'Miganie'], ['bounce', 'Podskakiwanie'], ['shake', 'Kołysanie (dzwonek)'], ['glow', 'Świecenie']];
 const RULE_OPS = [['on', 'jest włączona / otwarta'], ['off', 'jest wyłączona / zamknięta'], ['eq', 'ma stan równy'], ['ne', 'ma stan inny niż'], ['gt', 'jest większa niż'], ['lt', 'jest mniejsza niż']];
 
@@ -656,7 +658,8 @@ class PanelPilotEditor extends HTMLElement {
         t.timer === 'down' ? field(this.lbl('Czas odliczania (min)', 'Ustaw tyle samo, co w automatyzacji, która wyłącza encję (np. 60 w stoptimer w Node-RED). Ostatnia minuta miga.'),
           text(t.timerMin == null ? '' : t.timerMin, v => set('timerMin', v === '' ? '' : Number(String(v).replace(',', '.'))), { type: 'number', step: '1', min: 1, max: 1440, placeholder: '60' })) : null]),
       this.sec('look', 'Wygląd', [
-        h('div', { class: 'row2' }, this.color('Tło', t.bg, v => set('bg', v)), this.color('Kolor podświetlenia', t.color, v => set('color', v))),
+        w.thin ? null : this.styleButtons(t),
+        this.color('Kolor podświetlenia', t.color, v => set('color', v)), this.color('Tło', t.bg, v => set('bg', v)),
         w.noIcon ? null : this.color('Tło ikony (kółko)', t.iconBg, v => set('iconBg', v)),
         w.plain ? null : field(this.lbl('Nazwa na kafelku', 'Ukryj, gdy wystarczy ikona i napis z warunku, np. alarm: zamiast „Alarm Status” i „disarmed” tylko „Rozbrojony”.'),
           select(t.showName === false ? '0' : '', [['', 'Pokaż'], ['0', 'Ukryj']], v => this.commit(() => { if (v === '0') t.showName = false; else delete t.showName; }))),
@@ -713,7 +716,7 @@ class PanelPilotEditor extends HTMLElement {
         group('Gdy encja', this.entityPicker(r.entity, null, v => set('entity', v, true)), r.entity ? null : h('small', { class: 'dim' }, 'Pusta = encja tego kafelka')),
         h('div', { class: 'row2' }, select(r.op || 'on', RULE_OPS, v => set('op', v, true)),
           needsValue ? text(r.value, v => set('value', v), { placeholder: r.op === 'gt' || r.op === 'lt' ? 'np. 25' : 'np. open' }) : h('span')),
-        h('div', { class: 'row2' }, this.color('Kolor podświetlenia', r.color, v => set('color', v)), this.color('Tło kafelka', r.bg, v => set('bg', v))),
+        this.color('Kolor podświetlenia', r.color, v => set('color', v)), this.color('Tło kafelka', r.bg, v => set('bg', v)),
         h('div', { class: 'row2' },
           field('Podświetlenie', select(r.lit == null ? '' : r.lit ? '1' : '0', [['', 'Jak zwykle'], ['1', 'Podświetl'], ['0', 'Bez podświetlenia']], v => set('lit', v === '' ? null : v === '1', true))),
           field('Animacja', select(r.anim || '', [['', 'Bez animacji']].concat(ANIMS), v => set('anim', v, true)))),
@@ -758,7 +761,55 @@ class PanelPilotEditor extends HTMLElement {
   }
 
   color(label, value, fn) {
-    return group(label, h('div', { style: 'display:flex;gap:6px;align-items:center' }, h('input', { type: 'color', 'aria-label': label, value: value || '#1c2328', oninput: e => fn(e.target.value) }), value ? h('button', { class: 'icon', 'aria-label': 'Wyczyść', onclick: () => { fn(''); this.renderSides(); } }, '×') : h('span', { class: 'dim' }, 'z motywu')));
+    return group(label, h('div', { style: 'display:flex;gap:4px;align-items:center;min-width:0' }, this.hexPick(label, value, fn, '#1c2328', 'z motywu'),
+      value ? h('button', { class: 'icon', 'aria-label': 'Wyczyść', title: 'Z motywu', onclick: () => { fn(''); this.renderSides(); } }, '×') : null));
+  }
+  /** Próbnik koloru i pole HEX obok (#ee1c25, ee1c25, #e12 – wszystko zadziała), oba zsynchronizowane. */
+  hexPick(label, value, fn, empty, ph) {
+    const norm = v => {
+      let s = String(v || '').trim().replace(/^#/, '').toLowerCase();
+      if (/^[0-9a-f]{3}$/.test(s)) s = s.split('').map(c => c + c).join('');
+      return /^[0-9a-f]{6}$/.test(s) ? '#' + s : null;
+    };
+    const pick = h('input', { type: 'color', 'aria-label': label, value: norm(value) || empty, oninput: e => { hex.value = e.target.value; hex.classList.remove('bad'); fn(e.target.value); } });
+    const hex = h('input', { class: 'hex', 'aria-label': label + ' (HEX)', value: value || '', placeholder: ph || empty, maxlength: 7, spellcheck: false,
+      oninput: e => { const c = norm(e.target.value); e.target.classList.toggle('bad', !!e.target.value && !c); if (c) { pick.value = c; fn(c); } },
+      onchange: e => { const c = norm(e.target.value); if (c) e.target.value = c; } });
+    return h('span', { class: 'hexpick' }, pick, hex);
+  }
+
+  /** Wygląd kafelka do skopiowania na inne kafelki (bez encji, nazwy i położenia). */
+  styleClip() {
+    if (this._clip === undefined) { try { this._clip = JSON.parse(localStorage.getItem('pp-style')) || null; } catch (e) { this._clip = null; } }
+    return this._clip;
+  }
+  copyStyle(t) {
+    const look = {};
+    TILE_LOOK.forEach(k => { if (t[k] !== undefined) look[k] = t[k]; });
+    this._clip = { look, rules: t.rules ? JSON.parse(JSON.stringify(t.rules)) : null, from: t.name || (this.win.Panel.widgets[t.type] || {}).name || t.type, id: t.id };
+    try { localStorage.setItem('pp-style', JSON.stringify(this._clip)); } catch (e) { /* bez pamięci */ }
+    this.toast('Skopiowano wygląd. Kliknij inny kafelek i wybierz „Wklej wygląd”.');
+    this.renderSides();
+  }
+  pasteStyle(tiles, withRules) {
+    const c = this.styleClip();
+    if (!c) return;
+    this.commit(() => tiles.forEach(t => {
+      TILE_LOOK.forEach(k => { if (k in c.look) t[k] = JSON.parse(JSON.stringify(c.look[k])); else delete t[k]; });
+      if (withRules) { if (c.rules) t.rules = JSON.parse(JSON.stringify(c.rules)); else delete t.rules; }
+    }));
+    this.toast(tiles.length > 1 ? 'Wklejono wygląd do ' + tiles.length + ' kafelków.' : 'Wklejono wygląd.');
+  }
+  styleButtons(t) {
+    const c = this.styleClip(), others = this.tiles.filter(x => x !== t && x.type !== 'section');
+    return h('div', { class: 'st' },
+      h('div', { class: 'btns', style: 'justify-content:flex-start;flex-wrap:wrap' },
+        h('button', { onclick: () => this.copyStyle(t) }, 'Kopiuj wygląd'),
+        c && c.id !== t.id ? h('button', { onclick: () => this.pasteStyle([t], false) }, 'Wklej wygląd') : null,
+        c && c.id !== t.id && c.rules ? h('button', { onclick: () => this.pasteStyle([t], true) }, 'Wklej wygląd i warunki') : null,
+        c && c.id === t.id && others.length ? h('button', { onclick: () => this.pasteStyle(others, false) }, 'Wklej na wszystkie na stronie') : null),
+      h('small', { class: 'dim' }, c ? 'W schowku: wygląd kafelka „' + c.from + '” (kolory, podświetlenie, układ, animacja' + (c.rules ? ', warunki' : '') + ').'
+        : 'Kopiuje kolory, podświetlenie, układ, wielkość i animację. Encja, nazwa i położenie zostają.'));
   }
 
   serviceFields(o, set) {
@@ -876,7 +927,7 @@ class PanelPilotEditor extends HTMLElement {
         field(this.lbl('Zegar, liczby i stany', 'Osobny krój dla zegara, temperatur, wartości i stanów pod nazwą. „Jak wyżej” w stylach Nocne szkło i Terminal oznacza pismo maszynowe.'),
           select(t.font2 || '', [['', 'Jak wyżej / ze stylu']].concat(Object.entries(this.DP.FONTS).map(([k, v]) => [k, v[0]])), v => setFull('font2', v)))),
       field(this.lbl('Wersaliki', 'Nazwy kafelków, nagłówki sekcji i stany WIELKIMI LITERAMI z odstępami.'), select(t.caps || '', [['', 'Jak w stylu motywu'], ['on', 'Tak'], ['off', 'Nie']], v => setFull('caps', v))),
-      h('h3', {}, 'Kolory'), h('div', { class: 'row2' }, Object.entries(this.DP.THEME_FIELDS).map(([k, l]) => field(l, h('input', { type: 'color', value: cur[k], oninput: e => set(k, e.target.value) })))),
+      h('h3', {}, 'Kolory'), h('div', { class: 'row2' }, Object.entries(this.DP.THEME_FIELDS).map(([k, l]) => field(l, this.hexPick(l, cur[k], v => set(k, v), cur[k])))),
       h('h3', {}, 'Kształt i tekst'), range('Zaokrąglenie rogów', 'radius', 0, 40, t.radius == null ? 16 : t.radius, v => v), range('Wielkość tekstu', 'scale', 80, 150, (t.scale || 1) * 100, v => v / 100), range('Krycie kafelków', 'opacity', 20, 100, t.opacity || 100, v => v),
       field('Tapeta (adres obrazka)', text(t.image, v => set('image', v.trim()), { placeholder: '/local/tapeta.jpg' })),
       h('h3', {}, 'Kafelki i ikony'),

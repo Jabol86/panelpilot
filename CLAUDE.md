@@ -225,6 +225,12 @@ Zgłoszenie: „mam najnowszą wersję, ale wielu funkcji nie mam w edytorze”.
 
 - Wygaszacz: `saver.order` (kolejność bloków alerts/time/date/weather/items, `_saver_order` w model.py dopełnia brakujące), `saver.sizes` {encja: S/M/L/XL} nadpisuje wspólną `size` (klasa `sz-*` na pozycji w `.sv-items`). Edytor: lista „Kolejność na wygaszaczu” z ↑↓, przy każdej encji ↑↓ i „Wielkość”.
 
+### v0.1.34
+
+- Kafelek → Wygląd: „Kopiuj wygląd” / „Wklej wygląd” / „Wklej wygląd i warunki” / „Wklej na wszystkie na stronie” (na kafelku źródłowym). Pola `TILE_LOOK` w editor.js (bg, color, iconBg, text, layout, iconSize, align, valign, anim, showName, showState); schowek w localStorage `pp-style`.
+- Kolory: `hexPick()` = próbnik + pole HEX (przyjmuje `ee1c25`, `#e12`); także kolory motywu. Kolory kafelka i warunku jeden pod drugim (w dwóch kolumnach pole HEX się nie mieściło).
+- Właściciel potwierdził na panelu licznik czasu (Furtka/Brama „Otwarta od 26 min”).
+
 ## Instalacja przez HACS
 
 Właściciel chce instalować PanelPilot z GitHuba przez HACS. To **integracja**, nie dodatek Supervisora. HACS nie widzi prywatnych repozytoriów. Kiedy właściciel się zgodzi:
