@@ -78,6 +78,17 @@ small { font-size: .6em; color: var(--ink2); font-weight: 400; }
 .tmr { font-family: var(--font2, inherit); font-variant-numeric: tabular-nums; font-size: calc(22px * var(--scale, 1)); font-weight: 600; line-height: 1.15; color: var(--on); letter-spacing: .02em; }
 .mini .tmr, .row .tmr { font-size: calc(16px * var(--scale, 1)); }
 .tmr-p { font-family: var(--font, inherit); font-size: .72em; font-weight: 500; opacity: .85; }
+/* Dyskretnie: jak stan pod nazwą. */
+.tmr.t-line { font-family: var(--font2, var(--font, inherit)); font-size: calc(14px * var(--scale, 1)); font-weight: 500; color: var(--ink2); letter-spacing: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini .tmr.t-line { font-size: calc(12px * var(--scale, 1)); }
+.tmr.t-line .tmr-p { font-size: 1em; opacity: 1; font-family: inherit; }
+.tmr.t-line .tmr-v { color: var(--on); }
+#root[data-style=glass] .tmr.t-line, #root[data-style=hud] .tmr.t-line, #root[data-caps=on] .tmr.t-line { text-transform: uppercase; letter-spacing: .12em; font-size: calc(12px * var(--scale, 1)); }
+/* Plakietka w rogu. */
+.tmr.t-corner { position: absolute; right: 10px; bottom: 10px; z-index: 1; font-size: calc(13px * var(--scale, 1)); font-weight: 600; line-height: 1.3; padding: 2px 9px; border-radius: 999px;
+  background: color-mix(in srgb, var(--on) 16%, transparent); border: 1px solid color-mix(in srgb, var(--on) 45%, transparent); pointer-events: none; white-space: nowrap; }
+.tmr.t-corner .tmr-p { font-size: .9em; }
+.tile:has(.tmr-bar) .tmr.t-corner { bottom: 14px; }
 .tmr-end .tmr { animation: pp-blink 1s steps(2, jump-none) infinite; }
 .tmr-bar { position: absolute; left: 12px; right: 12px; bottom: 6px; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--on) 18%, transparent); pointer-events: none; }
 .tmr-bar i { display: block; height: 100%; border-radius: inherit; background: var(--on); box-shadow: 0 0 6px color-mix(in srgb, var(--on) 60%, transparent); transform-origin: left; transition: transform 1s linear; }

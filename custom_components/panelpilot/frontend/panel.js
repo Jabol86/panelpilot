@@ -450,7 +450,11 @@
     const text = t.timerFmt === 'words'
       ? (dd ? dd + ' d' + (hh % 24 ? ' ' + hh % 24 + ' h' : '') : hh ? hh + ' h' + (mm ? ' ' + mm + ' min' : '') : sec < 60 ? (mode === 'down' ? sec + ' s' : '< 1 min') : mm + ' min')
       : (hh ? hh + ':' + two(mm) : mm) + ':' + two(ss);
-    if (!box) { box = document.createElement('div'); box.className = 'tmr keep'; box.innerHTML = '<span class="tmr-p"></span><span class="tmr-v"></span>'; (el.querySelector('.tx') || el).append(box); }
+    // timerPos: '' dyskretnie pod nazwą (jak stan), 'big' duże cyfry, 'corner' mała plakietka w prawym dolnym rogu.
+    const pos = ['big', 'corner'].includes(t.timerPos) ? t.timerPos : 'line', home = pos === 'corner' ? el : el.querySelector('.tx') || el;
+    if (!box) { box = document.createElement('div'); box.innerHTML = '<span class="tmr-p"></span><span class="tmr-v"></span>'; }
+    box.className = 'tmr keep t-' + pos;
+    if (box.parentNode !== home) home.append(box);
     const pre = String(t.timerText || '').trim();
     box.firstChild.textContent = pre ? pre + ' ' : '';
     box.lastChild.textContent = text;

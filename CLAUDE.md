@@ -239,6 +239,10 @@ Zgłoszenie: „mam najnowszą wersję, ale wielu funkcji nie mam w edytorze”.
 
 - Zgłoszenie: licznik z `timerEntity: sensor.stan_bramy` (czujnik tekstowy, polskie stany) się nie pokazywał, bo liczył tylko przy `Panel.isOn` (on/open…). Teraz `timerRuns()` w panel.js: `tile.timerState` (stany po przecinku, bez wielkości liter), a bez niego `isOn` albo polskie stany (`TIMER_ON`: otwart…, otwier…, włącz…, uchyl…, aktywn…, grzej…, pracuj…, działa…). Edytor: pole „Licz, gdy stan to” z podpowiedzią „Teraz: …”. Dokładnego stanu `sensor.stan_bramy` właściciela nie znamy.
 
+### v0.1.37
+
+- `tile.timerPos`: '' = dyskretnie pod nazwą jak stan (`.tmr.t-line`, nowa wartość domyślna; wcześniej zawsze duże cyfry), `corner` = plakietka w prawym dolnym rogu (`.t-corner`, w kafelku, nie w `.tx`), `big` = jak dawniej. Edytor: „Wygląd licznika”. Właściciel uznał duże „Otwarta 0:00” za zbyt krzykliwe.
+
 ## Instalacja przez HACS
 
 Właściciel chce instalować PanelPilot z GitHuba przez HACS. To **integracja**, nie dodatek Supervisora. HACS nie widzi prywatnych repozytoriów. Kiedy właściciel się zgodzi:
