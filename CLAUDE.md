@@ -235,6 +235,10 @@ Zgłoszenie: „mam najnowszą wersję, ale wielu funkcji nie mam w edytorze”.
 
 - Warunki złożone: `rule.also` = [{entity?, op, value}], `rule.join` = `and` (domyślnie, wszystkie) / `or` (którykolwiek). panel.js: `ruleHit` łączy, `condHit` sprawdza jeden; encje z `also` w `entitiesOf`. Edytor: `alsoFields()` („+ Dodaj drugi warunek (i / lub)”, „Łączenie warunków”). Sprawdzone na atrapie.
 
+### v0.1.36
+
+- Zgłoszenie: licznik z `timerEntity: sensor.stan_bramy` (czujnik tekstowy, polskie stany) się nie pokazywał, bo liczył tylko przy `Panel.isOn` (on/open…). Teraz `timerRuns()` w panel.js: `tile.timerState` (stany po przecinku, bez wielkości liter), a bez niego `isOn` albo polskie stany (`TIMER_ON`: otwart…, otwier…, włącz…, uchyl…, aktywn…, grzej…, pracuj…, działa…). Edytor: pole „Licz, gdy stan to” z podpowiedzią „Teraz: …”. Dokładnego stanu `sensor.stan_bramy` właściciela nie znamy.
+
 ## Instalacja przez HACS
 
 Właściciel chce instalować PanelPilot z GitHuba przez HACS. To **integracja**, nie dodatek Supervisora. HACS nie widzi prywatnych repozytoriów. Kiedy właściciel się zgodzi:

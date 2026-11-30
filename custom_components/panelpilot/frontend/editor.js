@@ -649,9 +649,14 @@ class PanelPilotEditor extends HTMLElement {
         field(this.lbl(w.thin ? 'Napis, np. Kuchnia' : 'Nazwa', w.thin ? '' : 'Napis na kafelku. Pusta = nazwa encji z Home Assistant.'), text(t.name, v => set('name', v))),
         w.noIcon ? null : field(this.lbl('Ikona', 'Własne ikony Panel Pilot albo dowolna mdi:… z Home Assistant.'), this.iconPicker(t.icon || w.icon, v => set('icon', v, true))),
         w.thin ? null : field(this.lbl('Licznik czasu', 'Liczy od chwili, w której encja się włączyła lub otworzyła (ostatnia zmiana stanu w Home Assistant), dopóki jest włączona, otwarta albo odblokowana. Po wyłączeniu znika. Po restarcie Home Assistanta liczy od restartu.'),
-          select(t.timer || '', [['', 'Brak'], ['up', 'Ile minęło od włączenia'], ['down', 'Odliczanie do zera']], v => this.commit(() => { if (v) t.timer = v; else { delete t.timer; delete t.timerMin; delete t.timerEntity; delete t.timerText; delete t.timerFmt; } }))),
+          select(t.timer || '', [['', 'Brak'], ['up', 'Ile minęło od włączenia'], ['down', 'Odliczanie do zera']], v => this.commit(() => { if (v) t.timer = v; else { delete t.timer; delete t.timerMin; delete t.timerEntity; delete t.timerText; delete t.timerFmt; delete t.timerState; } }))),
         t.timer ? field(this.lbl('Licz według encji', 'Pusta = encja kafelka. Przy bramie sterowanej przekaźnikiem wybierz czujnik otwarcia (kontaktron), żeby liczyć, jak długo brama jest otwarta.'),
           this.entityPicker(t.timerEntity, null, v => set('timerEntity', v, true))) : null,
+        t.timer ? (() => {
+          const tid = t.timerEntity || t.entity, cur = tid && this.hass.states[tid] ? this.hass.states[tid].state : '';
+          return field(this.lbl('Licz, gdy stan to', 'Pusty = gdy encja jest włączona lub otwarta (on, open, „otwarta”, „włączony”…). Czujnik z własnymi stanami, np. „uchylona”: wpisz stany po przecinku, dokładnie jak w Home Assistant.'),
+            text(t.timerState || '', v => set('timerState', v), { placeholder: cur ? 'Teraz: ' + cur : 'np. otwarta, otwieranie' }));
+        })() : null,
         t.timer ? h('div', { class: 'row2' },
           field(this.lbl('Napis przed czasem', 'Np. „Otwarta” albo „Grzeje”. Pusty = sam czas.'), text(t.timerText || '', v => set('timerText', v), { placeholder: 'np. Otwarta' })),
           field('Format czasu', select(t.timerFmt || '', [['', '12:34'], ['words', '12 min, 2 h 5 min']], v => set('timerFmt', v)))) : null,

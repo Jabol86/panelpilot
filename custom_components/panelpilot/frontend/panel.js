@@ -429,11 +429,20 @@
       timer = 'up' (ile minęło) albo 'down' (odliczanie od timerMin minut do zera, z kurczącym się paskiem).
       timerEntity: licz według innej encji (np. kontaktron bramy przy kafelku z przekaźnikiem).
       timerText: napis przed czasem („Otwarta”), timerFmt = 'words': „5 min”, „2 h 15 min” zamiast 5:00. */
+  /** Czy licznik ma liczyć. timerState: własne stany po przecinku (np. „otwarta, otwieranie”);
+      bez niego: włączona/otwarta w HA albo polski stan czujnika tekstowego (np. „Otwarta”, „Włączony”). */
+  const TIMER_ON = /^(otwart|otwier|włącz|wlacz|uchyl|aktywn|grzan|grzej|pracuj|działa)/;
+  function timerRuns(t, id, s) {
+    const now = String(s.state).trim().toLowerCase();
+    const own = String(t.timerState || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+    if (own.length) return own.includes(now);
+    return Panel.isOn(id) || TIMER_ON.test(now);
+  }
   function tileTimer(el) {
     const t = el._tile, mode = t.timer, id = DP.isEntity(t.timerEntity) ? t.timerEntity : t.entity;
     let box = el.querySelector('.tmr');
     const s = mode === 'up' || mode === 'down' ? Panel.state(id) : null;
-    if (!s || !Panel.isOn(id)) { if (box) box.remove(); el.querySelectorAll('.tmr-bar').forEach(x => x.remove()); el.classList.remove('has-tmr', 'tmr-end'); return; }
+    if (!s || !timerRuns(t, id, s)) { if (box) box.remove(); el.querySelectorAll('.tmr-bar').forEach(x => x.remove()); el.classList.remove('has-tmr', 'tmr-end'); return; }
     const total = Math.max(1, parseFloat(t.timerMin) || 60) * 60000, gone = Math.max(0, Date.now() - (s.changed || Date.now()));
     const ms = mode === 'down' ? Math.max(0, total - gone) : gone, sec = Math.floor(ms / 1000);
     const hh = Math.floor(sec / 3600), mm = Math.floor(sec / 60) % 60, ss = sec % 60, two = n => String(n).padStart(2, '0');
