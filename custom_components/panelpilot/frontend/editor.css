@@ -54,6 +54,11 @@ p { margin: 0; } .dim { color: var(--e-ink2); }
 .pal button { display: flex; align-items: center; gap: 10px; text-align: left; touch-action: none; cursor: grab; }
 .pal button span { display: grid; }
 .pages { display: grid; gap: 4px; }
+.prow { display: flex; gap: 4px; align-items: stretch; border-radius: 10px; }
+.prow > button:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prow > button.icon { flex: none; width: 32px; padding: 0; text-align: center; }
+.prow[draggable=true] > button:first-child { cursor: grab; }
+.prow.drag { opacity: .4; } .prow.over { box-shadow: 0 -3px 0 var(--e-acc); }
 .pages button { text-align: left; } .pages button[aria-current=true] { background: var(--e-acc); border-color: var(--e-acc); color: var(--e-onacc); }
 
 .mid { min-width: 0; min-height: 0; display: flex; flex-direction: column; }

@@ -593,7 +593,23 @@ class PanelPilotEditor extends HTMLElement {
     Object.entries(this.win.Panel.widgets).forEach(([id, w]) => { const g = w.group || 'Własne'; (groups[g] = groups[g] || []).push([id, w]); });
     this.left.replaceChildren(
       h('h3', {}, 'Strony'),
-      h('div', { class: 'pages' }, this.doc.pages.map((p, i) => h('button', { 'aria-current': String(i === this.page), onclick: () => { this.page = i; this.sel = null; this.renderSides(); this.refresh(); } }, p.name)),
+      h('div', { class: 'pages' }, this.doc.pages.map((p, i) => {
+        const n = this.doc.pages.length, cur = i === this.page;
+        // Kolejność stron: strzałki przy wybranej stronie albo przeciągnięcie na inną.
+        const move = to => { if (to < 0 || to >= n || to === i) return; this.commit(() => { const pg = this.doc.pages.splice(i, 1)[0]; this.doc.pages.splice(to, 0, pg); this.page = to; }); };
+        const row = h('div', { class: 'prow', draggable: n > 1 ? 'true' : 'false',
+          ondragstart: e => { this._dragPage = i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); row.classList.add('drag'); },
+          ondragend: () => { row.classList.remove('drag'); this._dragPage = null; },
+          ondragover: e => { if (this._dragPage != null && this._dragPage !== i) { e.preventDefault(); row.classList.add('over'); } },
+          ondragleave: () => row.classList.remove('over'),
+          ondrop: e => { e.preventDefault(); row.classList.remove('over'); const from = this._dragPage; this._dragPage = null; if (from == null || from === i) return;
+            const curPg = this.doc.pages[this.page];
+            this.commit(() => { const pg = this.doc.pages.splice(from, 1)[0]; this.doc.pages.splice(i, 0, pg); this.page = this.doc.pages.indexOf(curPg); }); } },
+          h('button', { 'aria-current': String(cur), title: n > 1 ? 'Przeciągnij, żeby zmienić kolejność' : '', onclick: () => { this.page = i; this.sel = null; this.renderSides(); this.refresh(); } }, p.name),
+          cur && n > 1 ? h('button', { class: 'icon', 'aria-label': 'Strona wcześniej', title: 'Wcześniej', disabled: i === 0, onclick: () => move(i - 1) }, '↑') : null,
+          cur && n > 1 ? h('button', { class: 'icon', 'aria-label': 'Strona później', title: 'Później', disabled: i === n - 1, onclick: () => move(i + 1) }, '↓') : null);
+        return row;
+      }),
         h('button', { onclick: () => { this.sel = null; this.commit(() => { this.doc.pages.push({ name: 'Strona ' + (this.doc.pages.length + 1), tiles: [] }); this.page = this.doc.pages.length - 1; }); } }, '+ Dodaj stronę')),
       ...Object.entries(groups).map(([name, list]) => [h('h3', {}, name), h('div', { class: 'pal' }, list.map(([id, w]) => h('button', { onpointerdown: e => this.fromPalette(e, id), onkeydown: e => { if (e.key === 'Enter') this.add(id); } }, h('span', { html: this.DP.icon(w.icon) }), w.name)))]).flat());
   }

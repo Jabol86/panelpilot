@@ -243,6 +243,10 @@ Zgłoszenie: „mam najnowszą wersję, ale wielu funkcji nie mam w edytorze”.
 
 - `tile.timerPos`: '' = dyskretnie pod nazwą jak stan (`.tmr.t-line`, nowa wartość domyślna; wcześniej zawsze duże cyfry), `corner` = plakietka w prawym dolnym rogu (`.t-corner`, w kafelku, nie w `.tx`), `big` = jak dawniej. Edytor: „Wygląd licznika”. Właściciel uznał duże „Otwarta 0:00” za zbyt krzykliwe.
 
+### v0.1.38
+
+- Lista stron w edytorze (`palette()`): przy wybranej stronie ↑↓, każdą stronę można przeciągnąć na inną (`.prow`, HTML5 drag, `this._dragPage`). Właściciel nie znalazł „Wcześniej/Później” w ustawieniach strony. Strona główna i gesty odnoszą się do nazw stron, więc kolejność ich nie psuje.
+
 ## Instalacja przez HACS
 
 Właściciel chce instalować PanelPilot z GitHuba przez HACS. To **integracja**, nie dodatek Supervisora. HACS nie widzi prywatnych repozytoriów. Kiedy właściciel się zgodzi:
