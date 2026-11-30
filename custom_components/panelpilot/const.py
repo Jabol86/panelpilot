@@ -1,7 +1,7 @@
 """Stałe integracji Panel Pilot."""
 
 DOMAIN = "panelpilot"
-VERSION = "0.1.40"
+VERSION = "0.1.41"
 PLATFORMS = ["binary_sensor", "button", "light", "select", "sensor"]
 
 STATIC_URL = "/panelpilot_static"

@@ -255,6 +255,10 @@ Zgłoszenie: „mam najnowszą wersję, ale wielu funkcji nie mam w edytorze”.
 
 - Kafelek kamery: dotknięcie otwiera `camFull()` w widgets.js (`.camfull` w `#root`, obraz co 1–2 s albo iframe `stream`); zamyka dotknięcie, ×, wygaszacz albo 3 min; w tym czasie `P.busy = true`. Pole `full` (domyślnie tak). Kamera domofonu dalej otwiera okno domofonu. Sprawdzone na atrapie bez obrazu.
 
+### v0.1.41
+
+- Zgłoszenie po 0.1.40: „Podjazd” otworzył domofon, inne kamery nic. Dokładnie tak działała wersja 0.1.39, a 0.1.40 działa na atrapie, więc panel najpewniej miał jeszcze stary kod (brak restartu HA po pobraniu w HACS). Ustawienia panelu (koło zębate) pokazują teraz „aplikacja X · integracja Y” (`loadedVersion`), żeby to sprawdzić. **Nie potwierdzono** u właściciela.
+
 ## Instalacja przez HACS
 
 Właściciel chce instalować PanelPilot z GitHuba przez HACS. To **integracja**, nie dodatek Supervisora. HACS nie widzi prywatnych repozytoriów. Kiedy właściciel się zgodzi:
