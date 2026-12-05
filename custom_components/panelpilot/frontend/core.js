@@ -192,10 +192,12 @@
     'Nocne szkło': { style: 'glass', bg: '#000000', tile: '#0b0b0b', tile2: '#161616', ink: '#ffffff', ink2: '#8a8a8a', accent: '#ee1c25', on: '#ee1c25', good: '#5fd3a0', warn: '#ff4d4d', radius: 12, onStyle: 'outline' },
     // Jasna wersja „Nocnego szkła” na dzień: biel, ta sama czerwień, ciemny tekst; dobrze widoczna w słońcu.
     'Dzienne szkło': { style: 'glass', bg: '#eceef0', tile: '#ffffff', tile2: '#e3e6e9', ink: '#0d0d0d', ink2: '#5a6066', accent: '#d8121b', on: '#d8121b', good: '#13804f', warn: '#c62a1e', radius: 12, onStyle: 'outline' },
+    // Jasny, miękki: szare tło, lekko wypukłe kafelki z cieniem, cienkie pismo, włączone wypełnione błękitem z białym tekstem.
+    Błękit: { style: 'soft', bg: '#e4e8ec', tile: '#f3f5f7', tile2: '#e3e8ed', ink: '#3b434b', ink2: '#868f98', accent: '#149ae0', on: '#149ae0', good: '#1f9d63', warn: '#e0522c', radius: 18, onStyle: '' },
     // Terminal HUD: pomarańcz na czerni, ścięte rogi, pasy ostrzegawcze, siatka sześciokątów, pismo maszynowe.
     Terminal: { style: 'hud', bg: '#050403', tile: '#0e0a05', tile2: '#1f1408', ink: '#ffd9a8', ink2: '#c8782c', accent: '#ff7a00', on: '#ff7a00', good: '#6dff8a', warn: '#ff2a2a', radius: 2, onStyle: '' },
   };
-  DP.STYLES = ['glass', 'hud'];
+  DP.STYLES = ['glass', 'hud', 'soft'];
   /** Czcionki dostępne bez internetu: systemowe kroje Androida (panel), z zamiennikami w przeglądarce (edytor). */
   DP.FONTS = {
     sans: ['Zwykła', 'Roboto, "Segoe UI", Arial, sans-serif'],

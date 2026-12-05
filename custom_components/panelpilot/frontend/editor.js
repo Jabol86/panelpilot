@@ -964,9 +964,14 @@ class PanelPilotEditor extends HTMLElement {
     // Zmiana, po której prawy panel trzeba narysować od nowa (pojawiają się zależne pola).
     const setFull = (k, v) => this.commit(() => { this.doc.theme = Object.assign({}, this.doc.theme); if (v) this.doc.theme[k] = v; else delete this.doc.theme[k]; });
     const cur = Object.assign({}, this.DP.THEMES.Grafit, t), range = (l, k, min, max, v, conv) => field(l, h('input', { type: 'range', min, max, value: v, oninput: e => set(k, conv(+e.target.value)) }));
-    return [h('h3', {}, 'Gotowe motywy'), h('div', { class: 'themes' }, Object.entries(this.DP.THEMES).map(([n, v]) => h('button', { onclick: () => this.commit(() => { this.doc.theme = Object.assign({}, this.doc.theme, v); }) }, h('span', { class: 'sw', style: 'background:linear-gradient(90deg,' + v.bg + ' 33%,' + v.tile + ' 33% 66%,' + v.accent + ' 66%)' }), n))),
+    // Bieżący motyw: ten gotowy, którego kolory i styl zgadzają się z pulpitem (po ręcznej zmianie koloru – żaden, „własne kolory”).
+    const KEYS = ['bg', 'tile', 'ink', 'accent', 'on'], low = x => String(x || '').toLowerCase();
+    const active = (Object.entries(this.DP.THEMES).find(([, v]) => KEYS.every(k => low(cur[k]) === low(v[k])) && (t.style || '') === (v.style || '')) || [])[0];
+    return [h('h3', {}, 'Gotowe motywy'),
+      h('p', { class: 'dim' }, active ? 'Teraz: „' + active + '”' + (t.day ? ' (w nocy), w dzień: „' + t.day + '”' : '') + '.' : 'Teraz: własne kolory' + (t.day ? ' (w nocy), w dzień: „' + t.day + '”' : '') + '.'),
+      h('div', { class: 'themes' }, Object.entries(this.DP.THEMES).map(([n, v]) => h('button', { 'aria-pressed': String(n === active), class: n === t.day ? 'dayt' : '', title: n === t.day ? 'Motyw na dzień' : '', onclick: () => this.commit(() => { this.doc.theme = Object.assign({}, this.doc.theme, v); }) }, h('span', { class: 'sw', style: 'background:linear-gradient(90deg,' + v.bg + ' 33%,' + v.tile + ' 33% 66%,' + v.accent + ' 66%)' }), h('span', { class: 'tn' }, n), n === active ? h('b', { class: 'tck' }, '✓') : n === t.day ? h('b', { class: 'tck' }, '☀') : null))),
       field(this.lbl('Styl', '„Nocne szkło”: cienkie ramki i sześciokąty w rogu, jak ekran konfiguracji aplikacji. „Terminal”: ścięte rogi, pasy ostrzegawcze, siatka sześciokątów i pismo maszynowe. Styl działa z dowolnymi kolorami poniżej.'),
-        select(t.style || '', [['', 'Zwykły'], ['glass', 'Nocne szkło'], ['hud', 'Terminal']], v => setFull('style', v))),
+        select(t.style || '', [['', 'Zwykły'], ['glass', 'Nocne szkło'], ['hud', 'Terminal'], ['soft', 'Miękki (wypukłe kafelki)']], v => setFull('style', v))),
       h('h3', {}, 'Dzień i noc'),
       field(this.lbl('Motyw na dzień', 'W dzień panel przełącza się na wybrany motyw (np. jasny, lepiej widoczny w słońcu), a w nocy wraca do motywu ustawionego wyżej. Czcionki, wielkość tekstu i tapeta zostają te same. Podgląd obu: przełącznik „Widok nocny” nad podglądem.'),
         select(t.day || '', [['', 'Bez zmiany (zawsze ten sam motyw)']].concat(Object.keys(this.DP.THEMES).map(n => [n, n])), v => { setFull('day', v); this.bar(); })),

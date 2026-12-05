@@ -263,6 +263,11 @@ Zgłoszenie: „mam najnowszą wersję, ale wielu funkcji nie mam w edytorze”.
 
 - Zgłoszenie: w dzień panel słabo widoczny. Motyw na dzień `theme.day` (nazwa z `DP.THEMES`), `theme.dayBy` ('' = nie-noc panelu wg `updateDark`, `sun` = sun.sun above_horizon, dodawane do `watched()`), `theme.dayTiles` ('' = w dzień pomija własne `t.bg` kafelków, `keep`). `themeNow()` w panel.js nakłada kolory i styl motywu dziennego na motyw pulpitu; `root.dataset.daytheme`. Nowy motyw „Dzienne szkło” (jasne glass, czerwień #d8121b); `root.dataset.light` (`DP.isLight(bg)`) daje ciemne sześciokąty i szare ramki. Edytor: Wygląd → „Dzień i noc”; przełącznik „Widok nocny” nad podglądem także w Kafelkach i Wyglądzie. Sprawdzone na atrapie, **nie potwierdzono** na panelu.
 
+### v0.1.43
+
+- Gotowe motywy w edytorze: bieżący zaznaczony (✓, `aria-pressed`; dopasowanie po bg/tile/ink/accent/on i stylu, inaczej „Teraz: własne kolory”), motyw na dzień oznaczony ☀ (przerywana ramka).
+- Motyw „Błękit” (wzór właściciela: jasnoszare tło, wypukłe kafelki, włączone wypełnione błękitem #149ae0 z białym tekstem) i styl `soft` „Miękki (wypukłe kafelki)” w `DP.STYLES`; CSS na końcu panel.css przed czcionkami.
+
 ## Instalacja przez HACS
 
 Właściciel chce instalować PanelPilot z GitHuba przez HACS. To **integracja**, nie dodatek Supervisora. HACS nie widzi prywatnych repozytoriów. Kiedy właściciel się zgodzi:

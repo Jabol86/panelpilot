@@ -467,6 +467,25 @@ input[type=range] { accent-color: var(--on); min-width: 0; height: 40px; width: 
 #root[data-style=hud] #nav .dot[aria-current] i { width: 26px; height: 5px; background: repeating-linear-gradient(-45deg, var(--accent) 0 4px, transparent 4px 7px); }
 #root[data-style=hud] .cb, #root[data-style=hud] .mu-st button, #root[data-style=hud] .tv-src button { border-radius: 2px; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
 
+/* ---------- Styl „Miękki” (motyw „Błękit”): wypukłe kafelki z cieniem, cienkie pismo, włączone wypełnione kolorem ---------- */
+#root[data-style=soft] .tile:not(.plain) {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--tile) 70%, #fff), var(--tile));
+  border: 1px solid color-mix(in srgb, var(--tile) 60%, #fff);
+  box-shadow: 4px 6px 12px rgba(0, 0, 0, .16), -2px -2px 6px rgba(255, 255, 255, .06);
+}
+#root[data-style=soft][data-light="1"] .tile:not(.plain) { box-shadow: 4px 6px 12px rgba(40, 55, 70, .16), -4px -4px 10px rgba(255, 255, 255, .85); }
+#root[data-style=soft] .nm { font-weight: 400; color: var(--ink2); }
+#root[data-style=soft] .val, #root[data-style=soft] .clock { font-weight: 300; }
+#root[data-style=soft]:not([data-on=outline]) .tile.on:not(.plain) {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--on) 82%, #fff), var(--on));
+  border-color: color-mix(in srgb, var(--on) 80%, #fff);
+  box-shadow: 3px 5px 12px color-mix(in srgb, var(--on) 40%, transparent);
+}
+#root[data-style=soft]:not([data-on=outline]) .tile.on:not(.plain) :is(.nm, .st, .val, .lbl, .tmr),
+#root[data-style=soft]:not([data-on=outline]) .tile.on:not(.plain) > .ic { color: #fff; }
+#root[data-style=soft] .sec-l { height: 2px; background: var(--accent); opacity: .8; }
+#root[data-style=soft] #ptitle { color: var(--accent); font-weight: 300; }
+
 /* ---------- Czcionki z motywu ---------- */
 /* Style „Nocne szkło” i „Terminal” mają domyślnie pismo maszynowe dla zegara, liczb i stanów; wybór w motywie je nadpisuje. */
 #root[data-style=glass], #root[data-style=hud] { --font2: "Roboto Mono", "DejaVu Sans Mono", "Droid Sans Mono", Consolas, monospace; }
