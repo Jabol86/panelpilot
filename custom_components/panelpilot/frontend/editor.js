@@ -573,7 +573,8 @@ class PanelPilotEditor extends HTMLElement {
       cur && this.tab === 'tiles' ? h('button', { title: 'Liczba kolumn i wierszy kafelków w tym formacie', onclick: () => this.formatDialog(this.fmt) }, 'Zmień siatkę') : null,
       h('span', { style: 'flex:1' }),
       this.tab === 'tiles' ? h('button', { title: 'Usuwa ręczny układ tylko w tym formacie', onclick: () => this.commit(() => this.tiles.forEach(t => { delete t.l[this.fmt]; })) }, 'Ułóż automatycznie') : null,
-      this.tab === 'saver' ? check('Widok nocny', this.night, v => { this.night = v; this.refresh(); }) : null].filter(Boolean));
+      // Widok nocny: wygaszacz w nocy, a przy motywie na dzień – motyw nocny pulpitu.
+      this.tab === 'saver' || (this.doc.theme && this.doc.theme.day && (this.tab === 'look' || this.tab === 'tiles')) ? check('Widok nocny', this.night, v => { this.night = v; this.refresh(); }) : null].filter(Boolean));
   }
 
   renderSides() {
@@ -966,6 +967,14 @@ class PanelPilotEditor extends HTMLElement {
     return [h('h3', {}, 'Gotowe motywy'), h('div', { class: 'themes' }, Object.entries(this.DP.THEMES).map(([n, v]) => h('button', { onclick: () => this.commit(() => { this.doc.theme = Object.assign({}, this.doc.theme, v); }) }, h('span', { class: 'sw', style: 'background:linear-gradient(90deg,' + v.bg + ' 33%,' + v.tile + ' 33% 66%,' + v.accent + ' 66%)' }), n))),
       field(this.lbl('Styl', '„Nocne szkło”: cienkie ramki i sześciokąty w rogu, jak ekran konfiguracji aplikacji. „Terminal”: ścięte rogi, pasy ostrzegawcze, siatka sześciokątów i pismo maszynowe. Styl działa z dowolnymi kolorami poniżej.'),
         select(t.style || '', [['', 'Zwykły'], ['glass', 'Nocne szkło'], ['hud', 'Terminal']], v => setFull('style', v))),
+      h('h3', {}, 'Dzień i noc'),
+      field(this.lbl('Motyw na dzień', 'W dzień panel przełącza się na wybrany motyw (np. jasny, lepiej widoczny w słońcu), a w nocy wraca do motywu ustawionego wyżej. Czcionki, wielkość tekstu i tapeta zostają te same. Podgląd obu: przełącznik „Widok nocny” nad podglądem.'),
+        select(t.day || '', [['', 'Bez zmiany (zawsze ten sam motyw)']].concat(Object.keys(this.DP.THEMES).map(n => [n, n])), v => { setFull('day', v); this.bar(); })),
+      t.day ? h('div', { class: 'indent' },
+        field(this.lbl('Kiedy jest dzień', '„Jak noc panelu”: według godzin nocnych i czujnika światła z ustawień panelu (to samo, co przygasza ekran). „Według słońca”: encja sun.sun, jasny motyw od wschodu do zachodu słońca.'),
+          select(t.dayBy || '', [['', 'Jak noc panelu (godziny, czujnik światła)'], ['sun', 'Według słońca (wschód – zachód)']], v => setFull('dayBy', v))),
+        field(this.lbl('Własne tła kafelków w dzień', 'Ciemne tła ustawione w pojedynczych kafelkach wyglądałyby w jasnym motywie jak plamy, dlatego w dzień są domyślnie pomijane. Kolory z warunków działają zawsze.'),
+          select(t.dayTiles || '', [['', 'Pomiń (kafelki w kolorach motywu)'], ['keep', 'Zostaw']], v => setFull('dayTiles', v)))) : null,
       h('h3', {}, 'Czcionki'),
       h('div', { class: 'row2' },
         field(this.lbl('Czcionka', 'Krój całego pulpitu. Kroje pochodzą z systemu panelu (Android), więc działają bez internetu; w przeglądarce edytora mogą wyglądać nieco inaczej.'),
@@ -973,7 +982,7 @@ class PanelPilotEditor extends HTMLElement {
         field(this.lbl('Zegar, liczby i stany', 'Osobny krój dla zegara, temperatur, wartości i stanów pod nazwą. „Jak wyżej” w stylach Nocne szkło i Terminal oznacza pismo maszynowe.'),
           select(t.font2 || '', [['', 'Jak wyżej / ze stylu']].concat(Object.entries(this.DP.FONTS).map(([k, v]) => [k, v[0]])), v => setFull('font2', v)))),
       field(this.lbl('Wersaliki', 'Nazwy kafelków, nagłówki sekcji i stany WIELKIMI LITERAMI z odstępami.'), select(t.caps || '', [['', 'Jak w stylu motywu'], ['on', 'Tak'], ['off', 'Nie']], v => setFull('caps', v))),
-      h('h3', {}, 'Kolory'), h('div', { class: 'row2' }, Object.entries(this.DP.THEME_FIELDS).map(([k, l]) => field(l, this.hexPick(l, cur[k], v => set(k, v), cur[k])))),
+      h('h3', {}, 'Kolory'), t.day ? h('p', { class: 'dim' }, 'Te kolory panel pokazuje w nocy. W dzień: motyw „' + t.day + '”.') : null, h('div', { class: 'row2' }, Object.entries(this.DP.THEME_FIELDS).map(([k, l]) => field(l, this.hexPick(l, cur[k], v => set(k, v), cur[k])))),
       h('h3', {}, 'Kształt i tekst'), range('Zaokrąglenie rogów', 'radius', 0, 40, t.radius == null ? 16 : t.radius, v => v), range('Wielkość tekstu', 'scale', 80, 150, (t.scale || 1) * 100, v => v / 100), range('Krycie kafelków', 'opacity', 20, 100, t.opacity || 100, v => v),
       field('Tapeta (adres obrazka)', text(t.image, v => set('image', v.trim()), { placeholder: '/local/tapeta.jpg' })),
       h('h3', {}, 'Kafelki i ikony'),

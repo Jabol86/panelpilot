@@ -190,6 +190,8 @@
     Jasny: Object.assign({ bg: '#e9edf0', tile: '#ffffff', tile2: '#dde4e9', ink: '#17202a', ink2: '#566472', accent: '#1769c4', on: '#b06a00', good: '#1c7d46', warn: '#c2401c' }, plain),
     // Jak ekran konfiguracji aplikacji: czysta czerń, czerwień, biały tekst, cienkie linie, delikatne sześciokąty.
     'Nocne szkło': { style: 'glass', bg: '#000000', tile: '#0b0b0b', tile2: '#161616', ink: '#ffffff', ink2: '#8a8a8a', accent: '#ee1c25', on: '#ee1c25', good: '#5fd3a0', warn: '#ff4d4d', radius: 12, onStyle: 'outline' },
+    // Jasna wersja „Nocnego szkła” na dzień: biel, ta sama czerwień, ciemny tekst; dobrze widoczna w słońcu.
+    'Dzienne szkło': { style: 'glass', bg: '#eceef0', tile: '#ffffff', tile2: '#e3e6e9', ink: '#0d0d0d', ink2: '#5a6066', accent: '#d8121b', on: '#d8121b', good: '#13804f', warn: '#c62a1e', radius: 12, onStyle: 'outline' },
     // Terminal HUD: pomarańcz na czerni, ścięte rogi, pasy ostrzegawcze, siatka sześciokątów, pismo maszynowe.
     Terminal: { style: 'hud', bg: '#050403', tile: '#0e0a05', tile2: '#1f1408', ink: '#ffd9a8', ink2: '#c8782c', accent: '#ff7a00', on: '#ff7a00', good: '#6dff8a', warn: '#ff2a2a', radius: 2, onStyle: '' },
   };
@@ -202,6 +204,14 @@
     serif: ['Szeryfowa', '"Noto Serif", "Droid Serif", Georgia, serif'],
     casual: ['Swobodna', 'casual, "Coming Soon", "Comic Sans MS", cursive'],
     cursive: ['Pisana', '"Dancing Script", cursive, "Segoe Script", "Brush Script MT"'],
+  };
+  /** Czy kolor #rgb/#rrggbb jest jasny (luminancja > 0,5). */
+  DP.isLight = c => {
+    if (!DP.isColor(c)) return false;
+    let x = c.slice(1);
+    if (x.length < 6) x = x.slice(0, 3).split('').map(d => d + d).join('');
+    const [r, g, b] = [0, 2, 4].map(i => parseInt(x.slice(i, i + 2), 16));
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.5;
   };
   DP.applyTheme = (root, theme) => {
     const t = Object.assign({}, DP.THEMES.Grafit, theme);
@@ -217,6 +227,8 @@
     root.dataset.on = t.onStyle === 'outline' ? 'outline' : '';
     // Styl motywu: dodatkowy wygląd ponad kolory (tło z sześciokątów, ramki, pasy, pismo).
     root.dataset.style = DP.STYLES.includes(t.style) ? t.style : '';
+    // Jasne tło: style z liniami i sześciokątami rysują je ciemnym kolorem zamiast białego.
+    root.dataset.light = DP.isLight(t.bg) ? '1' : '';
     // Czcionki: całość i osobno zegar, liczby i stany; puste = z kroju podstawowego albo ze stylu motywu.
     [['--font', t.font], ['--font2', t.font2]].forEach(([v, k]) => { if (DP.FONTS[k]) root.style.setProperty(v, DP.FONTS[k][1]); else root.style.removeProperty(v); });
     root.dataset.caps = t.caps === 'on' || t.caps === 'off' ? t.caps : '';

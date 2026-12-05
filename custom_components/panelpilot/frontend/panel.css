@@ -418,6 +418,13 @@ input[type=range] { accent-color: var(--on); min-width: 0; height: 40px; width: 
   background-size: auto, 56px 100px, cover; background-position: 0 0, 100% 100%, center;
 }
 #root[data-style=glass] .tile:not(.plain) { border: 1px solid #262626; }
+/* Jasne tło („Dzienne szkło”, motyw dzienny): ciemne sześciokąty, szare ramki, cień zamiast poświaty. */
+#root[data-style=glass][data-light="1"] {
+  background-image: radial-gradient(circle at 100% 100%, transparent 0, transparent 120px, var(--bg) 420px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100' fill='none' stroke='%23000000' stroke-opacity='.08'/%3E%3C/svg%3E"), var(--image);
+}
+#root[data-style=glass][data-light="1"] .tile:not(.on):not(.plain) { border-color: #d3d7db; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+#root[data-style=glass][data-light="1"] .sec-l { background: linear-gradient(90deg, var(--accent) 0 70px, #c9ced3 70px); }
 #root[data-style=glass] .tile.on:not(.plain) { border-color: color-mix(in srgb, var(--on) 70%, transparent); box-shadow: 0 0 16px -2px color-mix(in srgb, var(--on) 45%, transparent); }
 /* Wnętrze podbarwione tylko przy „Wypełniony kolorem”; przy świecącej ramce zostaje kolor kafelka. */
 #root[data-style=glass]:not([data-on=outline]) .tile.on:not(.plain) { background: color-mix(in srgb, var(--on) 14%, var(--tile)); }

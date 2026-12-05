@@ -174,7 +174,7 @@
   function setDashboard(d) {
     dash = d || { pages: [] };
     dash.saver = Object.assign({}, SAVER, dash.saver);
-    DP.applyTheme($('root'), dash.theme);
+    themeNow(true);
     $('custom-css').textContent = dash.mode === 'code' ? '' : dash.css || '';
     if ((dash.js || '') !== jsRun) {
       jsRun = dash.js || '';
@@ -182,6 +182,27 @@
     }
     apply(); render();
   }
+
+  /** Motyw na teraz. Z `theme.day` w dzień idą kolory i styl motywu dziennego, w nocy zwykły motyw pulpitu.
+      Dzień = nie-noc panelu (godziny / czujnik światła, jak jasność) albo słońce nad horyzontem (`theme.dayBy = 'sun'`).
+      Pozostałe ustawienia (wielkość, czcionki, tło-obraz, ikony) zostają z motywu pulpitu. */
+  function themeNow(force) {
+    const t = (dash && dash.theme) || {}, day = DP.THEMES[t.day];
+    let isDay = false;
+    if (day) {
+      const sun = Panel.state('sun.sun');
+      // W podglądzie edytora o dniu decyduje przełącznik „Widok nocny”, żeby dało się obejrzeć oba motywy.
+      isDay = t.dayBy === 'sun' && sun && !ha.preview ?sun.state === 'above_horizon' : !dark;
+    }
+    if (!force && isDay === themeNow.day) return;
+    themeNow.day = isDay;
+    const root = $('root');
+    DP.applyTheme(root, isDay ? Object.assign({}, t, day) : t);
+    root.dataset.daytheme = isDay ? (t.dayTiles === 'keep' ? 'keep' : 'on') : '';
+    // Własne tła kafelków (ciemne) w jasnym motywie dziennym byłyby plamami: domyślnie pomijane.
+    if (!force) document.querySelectorAll('.tile').forEach(updateTile);
+  }
+  Panel.isDayTheme = () => !!themeNow.day;
 
   /** Wywoływane przez edytor w HA. */
   function setPreview(o) {
@@ -260,7 +281,8 @@
   function styleTile(el, t, rule) {
     ['--tile', '--on', '--accent', '--icbg'].forEach(v => el.style.removeProperty(v));
     el.classList.remove('icbg');
-    const bg = rule && DP.isColor(rule.bg) ? rule.bg : t.bg, color = rule && DP.isColor(rule.color) ? rule.color : t.color;
+    const dayDrop = $('root').dataset.daytheme === 'on';
+    const bg = rule && DP.isColor(rule.bg) ? rule.bg : dayDrop ? '' : t.bg, color = rule && DP.isColor(rule.color) ? rule.color : t.color;
     if (DP.isColor(bg)) el.style.setProperty('--tile', bg);
     if (DP.isColor(color)) ['--accent', '--on'].forEach(v => el.style.setProperty(v, color));
     if (DP.isColor(t.iconBg)) { el.classList.add('icbg'); el.style.setProperty('--icbg', t.iconBg); }
@@ -273,6 +295,8 @@
     // Własny kod może czytać dowolne encje; listę można ograniczyć w edytorze.
     if (coded() && !(dash.watch || []).length) return null;
     const ids = new Set((dash.saver.entities || []).concat(dash.saver.alerts || [], [dash.saver.weather], coded() ? dash.watch : []));
+    // Motyw na dzień według słońca potrzebuje sun.sun.
+    if (dash.theme && dash.theme.day && dash.theme.dayBy === 'sun') ids.add('sun.sun');
     [bell.entity, bell.camera].concat((bell.actions || []).map(a => a.entity)).forEach(id => ids.add(id));
     dash.pages.forEach(p => p.tiles.forEach(t => entitiesOf(t).forEach(id => ids.add(id))));
     return [...ids].filter(DP.isEntity);
@@ -471,6 +495,7 @@
   function onState(changed) {
     document.querySelectorAll('.tile').forEach(el => { if (entitiesOf(el._tile).some(id => changed.has(id))) updateTile(el); });
     if (coded()) Panel.code.update(changed);
+    if (changed.has('sun.sun')) themeNow();
     if (!ha.preview) Panel.hooks.forEach(f => f(changed));
     if (sleeping) renderSaver();
   }
@@ -676,6 +701,7 @@
     if (!force && key === updateDark.key) return;
     updateDark.key = key; updateDark.level = level; dark = next;
     document.body.classList.toggle('dark', dark);
+    themeNow();
     if (native && native.setBrightness) native.setBrightness(level);
     report();
   }

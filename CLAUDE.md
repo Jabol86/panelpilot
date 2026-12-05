@@ -259,6 +259,10 @@ Zgłoszenie: „mam najnowszą wersję, ale wielu funkcji nie mam w edytorze”.
 
 - Zgłoszenie po 0.1.40: „Podjazd” otworzył domofon, inne kamery nic. Dokładnie tak działała wersja 0.1.39, a 0.1.40 działa na atrapie, więc panel najpewniej miał jeszcze stary kod (brak restartu HA po pobraniu w HACS). Ustawienia panelu (koło zębate) pokazują teraz „aplikacja X · integracja Y” (`loadedVersion`), żeby to sprawdzić. **Nie potwierdzono** u właściciela.
 
+### v0.1.42
+
+- Zgłoszenie: w dzień panel słabo widoczny. Motyw na dzień `theme.day` (nazwa z `DP.THEMES`), `theme.dayBy` ('' = nie-noc panelu wg `updateDark`, `sun` = sun.sun above_horizon, dodawane do `watched()`), `theme.dayTiles` ('' = w dzień pomija własne `t.bg` kafelków, `keep`). `themeNow()` w panel.js nakłada kolory i styl motywu dziennego na motyw pulpitu; `root.dataset.daytheme`. Nowy motyw „Dzienne szkło” (jasne glass, czerwień #d8121b); `root.dataset.light` (`DP.isLight(bg)`) daje ciemne sześciokąty i szare ramki. Edytor: Wygląd → „Dzień i noc”; przełącznik „Widok nocny” nad podglądem także w Kafelkach i Wyglądzie. Sprawdzone na atrapie, **nie potwierdzono** na panelu.
+
 ## Instalacja przez HACS
 
 Właściciel chce instalować PanelPilot z GitHuba przez HACS. To **integracja**, nie dodatek Supervisora. HACS nie widzi prywatnych repozytoriów. Kiedy właściciel się zgodzi:
