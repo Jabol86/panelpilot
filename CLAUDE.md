@@ -268,6 +268,10 @@ Zgłoszenie: „mam najnowszą wersję, ale wielu funkcji nie mam w edytorze”.
 - Gotowe motywy w edytorze: bieżący zaznaczony (✓, `aria-pressed`; dopasowanie po bg/tile/ink/accent/on i stylu, inaczej „Teraz: własne kolory”), motyw na dzień oznaczony ☀ (przerywana ramka).
 - Motyw „Błękit” (wzór właściciela: jasnoszare tło, wypukłe kafelki, włączone wypełnione błękitem #149ae0 z białym tekstem) i styl `soft` „Miękki (wypukłe kafelki)” w `DP.STYLES`; CSS na końcu panel.css przed czcionkami.
 
+### v0.1.44
+
+- Zgłoszenie: w jasnym motywie białe logo stacji radia na jasnych przyciskach niewidoczne. `logoTone()`/`toneLogos()` w widgets.js (odtwarzacz i TV): canvas 48 px, średnia jasność nieprzezroczystych pikseli → `button[data-logo]` = light / dark / mid (nasycone kolory) / box (logo z własnym tłem) / unknown. CSS: w jasnym motywie (`data-light`) `light` → ciemny przycisk, `unknown` → ciemny obrys; w ciemnym `dark` → jasny przycisk. `.mu-bg` w jasnym słabsze (0,22). Sprawdzone na atrapie testowymi PNG, **nie potwierdzono** z logo właściciela.
+
 ## Instalacja przez HACS
 
 Właściciel chce instalować PanelPilot z GitHuba przez HACS. To **integracja**, nie dodatek Supervisora. HACS nie widzi prywatnych repozytoriów. Kiedy właściciel się zgodzi:

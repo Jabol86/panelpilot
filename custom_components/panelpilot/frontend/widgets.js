@@ -229,6 +229,41 @@
     },
   });
 
+  /** Jasność logo stacji/źródła: `light` (np. białe logo na przezroczystym tle), `dark`, `mid`, `box` (logo z własnym
+      nieprzezroczystym tłem) albo '' (nie da się odczytać). Przycisk dostaje data-logo, a CSS dobiera mu tło
+      kontrastowe do motywu: białe logo w jasnym motywie dostaje ciemny przycisk, ciemne logo w ciemnym – jasny. */
+  const tones = {};
+  function logoTone(src, done) {
+    if (src in tones) return done(tones[src]);
+    const p = new Image();
+    p.crossOrigin = 'anonymous';
+    p.onload = () => {
+      let v = '';
+      try {
+        const w = 48, hh = Math.max(1, Math.min(96, Math.round(48 * p.naturalHeight / (p.naturalWidth || 1))));
+        const c = document.createElement('canvas'); c.width = w; c.height = hh;
+        const x = c.getContext('2d'); x.drawImage(p, 0, 0, w, hh);
+        const d = x.getImageData(0, 0, w, hh).data;
+        let sum = 0, top = 0, n = 0, clear = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          const a = d[i + 3] / 255;
+          if (a < 0.3) { clear++; continue; }
+          sum += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255 * a;
+          top += Math.max(d[i], d[i + 1], d[i + 2]) / 255 * a; n += a;
+        }
+        const l = n ? sum / n : 0, m = n ? top / n : 0;
+        // Ciemne = naprawdę ciemne (czarne, granatowe); nasycone kolory (czerwień, zieleń) widać na obu tłach, więc „mid”.
+        v = clear < d.length / 4 * 0.04 ? 'box' : n < 10 ? '' : l > 0.7 ? 'light' : l < 0.32 && m < 0.5 ? 'dark' : 'mid';
+      } catch (e) { v = ''; }
+      tones[src] = v; done(v);
+    };
+    p.onerror = () => { tones[src] = ''; done(''); };
+    p.src = src;
+  }
+  function toneLogos(el) {
+    el.querySelectorAll('.mu-st img, .tv-src img').forEach(img => logoTone(img.getAttribute('src'), v => { const b = img.closest('button'); if (b) b.dataset.logo = v || 'unknown'; }));
+  }
+
   /** Kamera na cały ekran: obraz odświeżany co sekundę (albo strona z podglądem na żywo).
       Zamyka dotknięcie, przycisk ×, wygaszacz albo upływ 3 minut. Do tego czasu wygaszacz czeka. */
   function camFull(t) {
@@ -305,6 +340,7 @@
       // Ile stacji w rzędzie: reszta przechodzi do kolejnych rzędów, które dzielą wysokość kafelka.
       const per = Math.max(0, Math.min(12, parseInt(t.perRow, 10) || 0));
       if (per) el.querySelector('.mu-st').style.gridTemplateColumns = 'repeat(' + per + ',minmax(0,1fr))';
+      toneLogos(el);
       const range = el.querySelector('input'), sel = el.querySelector('select');
       let timer;
       const setVol = v => { clearTimeout(timer); timer = setTimeout(() => P.service('media_player.volume_set', { entity_id: t.entity, volume_level: v / 100 }), 250); };
@@ -405,6 +441,7 @@
         + (list || []).map((s, i) => '<button data-s="' + i + '">' + (/^(\/|https?:)/.test(s.image || '') ? '<img src="' + esc(s.image) + '" alt="' + esc(s.name) + '">' : '<span>' + esc(s.name) + '</span>') + '</button>').join('') + '</div>'
         + (remote ? '<div class="tv-pad" hidden>' + b('home', 'home', 'Menu główne') + b('up', 'up', 'W górę') + b('back', 'back', 'Wstecz') + b('left', 'left', 'W lewo') + '<button class="cb ok" data-k="ok">OK</button>' + b('right', 'right', 'W prawo') + '<i></i>' + b('down', 'down', 'W dół') + '<i></i></div>' : '')
         + '</div>';
+      toneLogos(el);
       el.addEventListener('click', e => {
         const x = e.target.closest('button');
         if (!x) return;

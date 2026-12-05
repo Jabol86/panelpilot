@@ -267,6 +267,15 @@ input[type=range] { accent-color: var(--on); min-width: 0; height: 40px; width: 
 .mu-st button.active { background: color-mix(in srgb, var(--on) 25%, var(--tile)); color: var(--on); }
 .mu-st img { max-width: 90%; max-height: 80%; object-fit: contain; }
 .row .mu-st, .row .mu-top select { display: none; }
+/* Logo stacji i źródeł a motyw (data-logo z widgets.js): białe logo w jasnym motywie na ciemnym przycisku,
+   ciemne logo w ciemnym motywie na jasnym; nieodczytane logo w jasnym motywie dostaje ciemny obrys. */
+#root[data-light="1"] :is(.mu-st, .tv-src) button[data-logo=light] { background: color-mix(in srgb, var(--ink) 88%, var(--tile)); }
+#root[data-light="1"] :is(.mu-st, .tv-src) button[data-logo=light].active { background: color-mix(in srgb, var(--on) 70%, #000); }
+#root[data-light="1"] :is(.mu-st, .tv-src) button[data-logo=unknown] img { filter: drop-shadow(0 0 1px rgba(0, 0, 0, .75)) drop-shadow(0 0 1px rgba(0, 0, 0, .5)); }
+#root:not([data-light="1"]) :is(.mu-st, .tv-src) button[data-logo=dark] { background: color-mix(in srgb, #fff 82%, var(--tile)); }
+#root:not([data-light="1"]) :is(.mu-st, .tv-src) button[data-logo=dark].active { background: color-mix(in srgb, var(--on) 45%, #fff); }
+/* Tło z logo stacji (rozmyte) w jasnym motywie słabiej, żeby nie szarzało całego kafelka. */
+#root[data-light="1"] .mu-bg { opacity: .22; }
 
 /* Pasek stron: na środku, ustawienia przy prawej krawędzi, „Brak połączenia” przy lewej. */
 #nav { position: relative; display: flex; align-items: center; justify-content: center; padding-top: var(--gap); height: 52px; flex: none; overflow: hidden; }
