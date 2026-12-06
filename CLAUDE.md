@@ -281,6 +281,11 @@ Zgłoszenie: „mam najnowszą wersję, ale wielu funkcji nie mam w edytorze”.
 - Zgłoszenie: zmiana stron „strasznie laguje” (na oryginalnym oprogramowaniu panelu płynnie). Teraz `#grid.moving` i `.ghost-grid` mają `will-change: transform, opacity` (warstwa, bez przerysowywania kafelków z cieniami w każdej klatce), a w ghost wyłączone animacje i filtry. W `render()` stara strona odjeżdża od razu, a nowa buduje się (`build()`) po dwóch klatkach albo najpóźniej po 60 ms. `render.token` unieważnia zaległą budowę. Czas przejścia 300 ms (po przeciągnięciu 240). Na panelu **nie zmierzono** (adb nie był podłączony).
 - Czytelność (zrzuty z Błękitem): `DP.inkOn(c)` (luminancja > 0,36 → #121518, inaczej biały). `--on-ink` z motywu i z koloru kafelka; styl `soft` pisze nim na wypełnionym kafelku. Własne tło kafelka ustawia `--ink`/`--ink2` (`.tile` ma teraz `color: var(--ink)`). Błękit: ink #22282e, ink2 #5d666f; `.nm` w soft ma grubość 500 i kolor ink, a `.val` grubość 400. W jasnych motywach bez soft i bez obramowania ikona i stan włączonego kafelka są przyciemnione.
 
+### v0.1.47
+
+- Dźwięk dzwonka: `doorbell.sound` (wbudowane `DP.SOUNDS`: gong/dingdong/trzy/melodia/dzwonek/cichy, generowane przez WebAudio; albo adres `/panelpilot_sounds/…`, `/local/…`, `http(s)`), `soundVol` (5–100, domyślnie 80), `soundRepeat` (1–5). Odtwarza `DP.playSound()` w core.js (wspólne z „Odsłuchaj” w edytorze). W doorbell.js `pointerdown` na oknie i `close()` wyciszają dźwięk (`quiet`).
+- Wgrywanie: WS `panelpilot/admin/sounds`, `sound_upload` (base64, do 2 MB, nazwa przez `sound_file_name`), `sound_delete`. Pliki są w `config/panelpilot_sounds`, a `SoundView` udostępnia je bez logowania pod `/panelpilot_sounds/`. APK ma `setMediaPlaybackRequiresUserGesture(false)`, więc dźwięk gra bez dotyku. Na panelu **nie sprawdzono**.
+
 ## Instalacja przez HACS
 
 Właściciel chce instalować PanelPilot z GitHuba przez HACS. To **integracja**, nie dodatek Supervisora. HACS nie widzi prywatnych repozytoriów. Kiedy właściciel się zgodzi:
