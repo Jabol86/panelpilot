@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import base64
 import logging
+from pathlib import Path
 from typing import Any
 
 from aiohttp import ClientTimeout
@@ -14,9 +16,9 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from .const import DOMAIN, SIGNAL_ADMIN
+from .const import DOMAIN, SIGNAL_ADMIN, SOUND_MAX_BYTES, SOUNDS_DIR, SOUNDS_URL
 from .hub import Hub
-from .model import InvalidData
+from .model import SOUND_FILE_RE, InvalidData, sound_file_name
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -27,6 +29,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_register, ws_subscribe, ws_ping, ws_state, ws_webrtc, ws_go2rtc_detect,
         ws_admin_subscribe, ws_dashboard_save, ws_dashboard_delete, ws_doorbell_save, ws_formats_save,
         ws_panel_save, ws_panel_delete, ws_panel_command, ws_pair_approve, ws_pair_reject,
+        ws_sounds, ws_sound_upload, ws_sound_delete,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -224,6 +227,61 @@ def ws_admin_subscribe(hass, connection, msg) -> None:
     connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_ADMIN, push)
     connection.send_result(msg["id"])
     push()
+
+
+def _sounds_dir(hass) -> Path:
+    return Path(hass.config.path(SOUNDS_DIR))
+
+
+def _list_sounds(folder: Path) -> list[dict[str, Any]]:
+    if not folder.is_dir():
+        return []
+    return [
+        {"name": f.name, "url": f"{SOUNDS_URL}/{f.name}", "size": f.stat().st_size}
+        for f in sorted(folder.iterdir()) if f.is_file() and SOUND_FILE_RE.match(f.name)
+    ]
+
+
+@websocket_api.websocket_command({vol.Required("type"): "panelpilot/admin/sounds"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_sounds(hass, connection, msg) -> None:
+    connection.send_result(msg["id"], await hass.async_add_executor_job(_list_sounds, _sounds_dir(hass)))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "panelpilot/admin/sound_upload", vol.Required("name"): str, vol.Required("data"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_sound_upload(hass, connection, msg) -> None:
+    try:
+        file = sound_file_name(msg["name"])
+        raw = base64.b64decode(msg["data"], validate=True)
+    except (InvalidData, ValueError) as err:
+        connection.send_error(msg["id"], "invalid", str(err) if isinstance(err, InvalidData) else "Uszkodzony plik")
+        return
+    if not raw or len(raw) > SOUND_MAX_BYTES:
+        connection.send_error(msg["id"], "invalid", "Plik dźwięku może mieć najwyżej 2 MB")
+        return
+    folder = _sounds_dir(hass)
+
+    def write() -> None:
+        folder.mkdir(exist_ok=True)
+        (folder / file).write_bytes(raw)
+
+    await hass.async_add_executor_job(write)
+    connection.send_result(msg["id"], {"name": file, "url": f"{SOUNDS_URL}/{file}"})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "panelpilot/admin/sound_delete", vol.Required("name"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_sound_delete(hass, connection, msg) -> None:
+    name = msg["name"]
+    if not SOUND_FILE_RE.match(name):
+        connection.send_error(msg["id"], "invalid", "Nieprawidłowa nazwa pliku")
+        return
+    await hass.async_add_executor_job(lambda: (_sounds_dir(hass) / name).unlink(missing_ok=True))
+    connection.send_result(msg["id"])
 
 
 def _admin_action(hass, connection, msg, action) -> None:

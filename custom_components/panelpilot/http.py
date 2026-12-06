@@ -49,6 +49,12 @@ class StaticView(HomeAssistantView):
         return file if self._root in file.parents and file.is_file() else None
 
 
+class SoundView(StaticView):
+    """Dźwięki dzwonka wgrane w edytorze (folder config/panelpilot_sounds), dostępne jak pliki z /local."""
+
+    name = "panelpilot:sounds"
+
+
 _STAMPED = {
     "index.html": re.compile(r'((?:src|href)="[\w-]+\.(?:js|css))(")'),
     "editor.js": re.compile(r"(from '\./[\w-]+\.js)(')"),

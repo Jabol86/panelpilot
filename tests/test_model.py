@@ -132,6 +132,20 @@ class Other(unittest.TestCase):
         self.assertEqual(model.clean_doorbell({"after": 500})["after"], 120)
         self.assertEqual(model.clean_doorbell({"after": "x"})["after"], 10)
 
+    def test_doorbell_sound(self):
+        d = model.clean_doorbell({})
+        self.assertEqual((d["sound"], d["soundVol"], d["soundRepeat"]), ("gong", 80, 1))
+        d = model.clean_doorbell({"sound": "/panelpilot_sounds/dzwonek.mp3", "soundVol": 500, "soundRepeat": "3"})
+        self.assertEqual((d["sound"], d["soundVol"], d["soundRepeat"]), ("/panelpilot_sounds/dzwonek.mp3", 100, 3))
+        self.assertEqual(model.clean_doorbell({"sound": "melodia"})["sound"], "melodia")
+        for bad in ("javascript:alert(1)", "/api/x", "zle", '/local/a".mp3'):
+            self.assertEqual(model.clean_doorbell({"sound": bad})["sound"], "gong")
+        self.assertEqual(model.sound_file_name("Mój dzwonek.MP3"), "Moj_dzwonek.mp3")
+        self.assertEqual(model.sound_file_name("../../x.mp3"), "x.mp3")
+        for bad in ("a.exe", "plik", "a.mp3.py"):
+            with self.assertRaises(model.InvalidData):
+                model.sound_file_name(bad)
+
 
 class Pairing(unittest.TestCase):
     def setUp(self):

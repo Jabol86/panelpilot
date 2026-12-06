@@ -277,6 +277,36 @@ def _hold_time(value: Any) -> float:
         return 0.9
 
 
+SOUNDS = ("gong", "dingdong", "trzy", "melodia", "dzwonek", "cichy")
+SOUND_URL_RE = re.compile(r"^(/(panelpilot_sounds|local|media/local)/|https?://)[^\"'<>\\\s]+$")
+# Pliki dźwięków wgrywane w edytorze (folder config/panelpilot_sounds).
+SOUND_FILE_RE = re.compile(r"^[A-Za-z0-9_\-]{1,60}\.(mp3|ogg|wav|m4a)$")
+
+
+def _sound(value: Any) -> str:
+    value = str(value or "").strip()[:300]
+    return value if value in SOUNDS or SOUND_URL_RE.match(value) else "gong"
+
+
+def _int_in(value: Any, low: int, high: int, default: int) -> int:
+    try:
+        return max(low, min(high, int(float(value))))
+    except (TypeError, ValueError):
+        return default
+
+
+def sound_file_name(name: str) -> str:
+    """Bezpieczna nazwa pliku z nazwy wgrywanego dźwięku (bez polskich znaków i ścieżek)."""
+    base, _, ext = str(name).rpartition(".")
+    ext = ext.lower()
+    tr = str.maketrans("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ ", "acelnoszzACELNOSZZ_")
+    base = re.sub(r"[^A-Za-z0-9_\-]", "", (base or "dzwonek").translate(tr))[:60] or "dzwonek"
+    file = f"{base}.{ext}"
+    if not SOUND_FILE_RE.match(file):
+        raise InvalidData("Dźwięk musi być plikiem MP3, OGG, WAV albo M4A")
+    return file
+
+
 def clean_doorbell(data: Any) -> dict[str, Any]:
     if not isinstance(data, dict):
         data = {}
@@ -313,6 +343,10 @@ def clean_doorbell(data: Any) -> dict[str, Any]:
         "stream": _text(data.get("stream"), 80),
         "talk": bool(data.get("talk")),
         "chime": data.get("chime") is not False,
+        # Dźwięk dzwonka: wbudowany (nazwa) albo plik (wgrany w edytorze, z /local/ lub http/https).
+        "sound": _sound(data.get("sound")),
+        "soundVol": _int_in(data.get("soundVol"), 5, 100, 80),
+        "soundRepeat": _int_in(data.get("soundRepeat"), 1, 5, 1),
         "seconds": seconds,
         "actions": actions,
     }

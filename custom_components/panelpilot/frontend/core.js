@@ -215,6 +215,50 @@
     const [r, g, b] = [0, 2, 4].map(i => parseInt(x.slice(i, i + 2), 16));
     return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.5;
   };
+  /** Wbudowane dźwięki dzwonka (generowane w przeglądarce, bez plików): [częstotliwość Hz, start s, czas s, fala]. */
+  DP.SOUNDS = {
+    gong: ['Gong (dwa tony)', [[880, 0, 0.9], [660, 0.35, 0.9]]],
+    dingdong: ['Ding-dong', [[659, 0, 1.1, 'triangle'], [523, 0.55, 1.6, 'triangle']]],
+    trzy: ['Trzy tony', [[784, 0, 0.8, 'triangle'], [659, 0.3, 0.8, 'triangle'], [523, 0.6, 1.4, 'triangle']]],
+    melodia: ['Melodia (kurant)', [[659, 0, 0.7, 'triangle'], [523, 0.5, 0.7, 'triangle'], [587, 1, 0.7, 'triangle'], [392, 1.5, 1.4, 'triangle']]],
+    dzwonek: ['Dzwonek elektryczny', Array.from({ length: 16 }, (_, i) => [i % 2 ? 1250 : 1050, i * 0.07, 0.07, 'square'])],
+    cichy: ['Cichy sygnał', [[988, 0, 0.6]]],
+  };
+  DP.SOUND_URL = /^(\/(panelpilot_sounds|local|media\/local)\/|https?:\/\/)[^"'<>\\\s]+$/;
+  /** Odtwarza dźwięk dzwonka: nazwę wbudowanego albo adres pliku. Zwraca funkcję, która go przerywa. */
+  DP.playSound = (sound, volume, repeat) => {
+    const vol = Math.max(0.05, Math.min(1, (+volume || 80) / 100)), times = Math.max(1, Math.min(5, +repeat || 1));
+    let stopped = false, audio = null, ctx = null, timer = null;
+    const stop = () => { stopped = true; clearTimeout(timer); if (audio) { audio.pause(); audio = null; } if (ctx) { ctx.close().catch(() => {}); ctx = null; } };
+    if (typeof sound === 'string' && DP.SOUND_URL.test(sound)) {
+      let n = 0;
+      const once = () => {
+        if (stopped) return;
+        audio = new Audio(sound);
+        audio.volume = vol;
+        audio.onended = () => { if (++n < times) timer = setTimeout(once, 300); };
+        audio.play().catch(e => console.warn('Dźwięk dzwonka:', e));
+      };
+      once();
+      return stop;
+    }
+    const notes = (DP.SOUNDS[sound] || DP.SOUNDS.gong)[1];
+    const len = Math.max(...notes.map(n => n[1] + n[2])) + 0.35;
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      for (let r = 0; r < times; r++) notes.forEach(([f, at, dur, type]) => {
+        const t0 = ctx.currentTime + 0.05 + r * len + at, o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type || 'sine'; o.frequency.value = f; o.connect(g); g.connect(ctx.destination);
+        const peak = (type === 'square' ? 0.18 : 0.5) * vol;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(peak, t0 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.start(t0); o.stop(t0 + dur + 0.05);
+      });
+      timer = setTimeout(stop, (times * len + 0.5) * 1000);
+    } catch (e) { /* bez dźwięku */ }
+    return stop;
+  };
   /** Kolor pisma na tle w danym kolorze: czarny na jasnym (żółty, limonka, zieleń), biały na ciemnym (błękit, czerwień). */
   DP.inkOn = c => {
     if (!DP.isColor(c)) return '';

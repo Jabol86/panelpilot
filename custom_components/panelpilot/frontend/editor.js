@@ -1095,7 +1095,6 @@ class PanelPilotEditor extends HTMLElement {
         field('Zamknij okno po (s)', text(b.seconds, v => set('seconds', Number(v) || 60), { type: 'number', min: 10 })),
         field('Po otwarciu zostaw (s)', text(b.after == null ? 10 : b.after, v => set('after', v === '' ? 10 : Number(v)), { type: 'number', min: 0, max: 120 }))),
       h('p', { class: 'dim', style: 'margin:-4px 0 8px' }, 'Po otwarciu furtki lub bramy okno pokazuje „Otwarto” i zostaje jeszcze tyle sekund, żeby było widać, kto wchodzi.'),
-      check('Gong na panelu', b.chime !== false, v => set('chime', v)),
       check('Przycisk „Rozmawiaj” (mikrofon panelu)', b.talk, v => set('talk', v, true)),
       b.talk && !b.stream ? h('p', { class: 'dim' }, 'Rozmowa wymaga go2rtc ze źródłem z dźwiękiem zwrotnym (sekcja na dole). Bez niego przycisk się pokaże, ale głos nie dotrze do bramki.') : null,
       h('h3', {}, 'Przyciski otwierania'),
@@ -1110,7 +1109,51 @@ class PanelPilotEditor extends HTMLElement {
         h('button', { onclick: () => { b.actions.push({ name: 'Otwórz bramę', entity: '', icon: 'garage', mode: 'hold' }); set('actions', b.actions, true); } }, '+ Brama'),
         h('button', { onclick: () => { b.actions.push({ name: 'Przycisk', entity: '', icon: 'touch', mode: 'tap' }); set('actions', b.actions, true); } }, '+ Inny')) : null,
       b.actions.some(a => !a.entity) ? h('p', { class: 'dim' }, 'Przycisk bez wybranej encji nie zostanie zapisany.') : null,
+      ...this.soundFields(b, set),
       ...this.go2rtcFields(b, set)];
+  }
+
+  /** Dźwięk dzwonka: wbudowany albo własny plik (wgrany tutaj, z /local/ albo z adresu http). */
+  soundFields(b, set) {
+    const s = this.snd = this.snd || { list: null, busy: false };
+    if (!s.list && !s.busy) {
+      s.busy = true;
+      this.hass.callWS({ type: 'panelpilot/admin/sounds' }).then(r => { s.list = r || []; }, () => { s.list = []; })
+        .finally(() => { s.busy = false; this.renderSides(); });
+    }
+    const on = b.chime !== false, cur = b.sound || 'gong', files = s.list || [];
+    const own = !this.DP.SOUNDS[cur] && !files.some(f => f.url === cur);
+    const opts = Object.entries(this.DP.SOUNDS).map(([k, v]) => [k, v[0]])
+      .concat(files.map(f => [f.url, 'Plik: ' + f.name]))
+      .concat([['__url', own ? 'Własny adres: ' + cur : 'Własny adres (/local/… albo http)…']]);
+    const upload = h('input', { type: 'file', accept: 'audio/*,.mp3,.ogg,.wav,.m4a', style: 'display:none', onchange: e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) { this.toast('Plik może mieć najwyżej 2 MB', true); return; }
+      const rd = new FileReader();
+      rd.onload = () => this.hass.callWS({ type: 'panelpilot/admin/sound_upload', name: file.name, data: String(rd.result).split(',')[1] || '' })
+        .then(r => { s.list = null; set('sound', r.url, true); this.toast('Wgrano „' + r.name + '”. Zapisz domofon, żeby panele go użyły.'); }, err => this.toast('Nie udało się wgrać: ' + (err.message || err), true));
+      rd.readAsDataURL(file);
+    } });
+    const play = () => { if (this._hush) this._hush(); this._hush = this.DP.playSound(cur, b.soundVol, b.soundRepeat); };
+    const file = files.find(f => f.url === cur);
+    return [h('h3', {}, 'Dźwięk dzwonka'),
+      check('Graj dźwięk, gdy ktoś dzwoni', on, v => set('chime', v, true)),
+      on ? h('div', { class: 'indent' },
+        field('Dźwięk', h('div', { style: 'display:flex;gap:6px;align-items:center' },
+          select(own ? '__url' : cur, opts, v => set('sound', v === '__url' ? (own ? cur : '/local/') : v, true)),
+          h('button', { onclick: play, title: 'Odsłuchaj na tym komputerze' }, '▶ Odsłuchaj'))),
+        own ? field(this.lbl('Adres pliku', 'Plik z folderu config/www Home Assistanta jako /local/nazwa.mp3 albo pełny adres http(s). Panel musi mieć do niego dostęp.'),
+          text(cur, v => set('sound', v.trim()), { placeholder: '/local/dzwonek.mp3' })) : null,
+        h('div', { class: 'btns', style: 'justify-content:flex-start' },
+          h('button', { onclick: () => upload.click() }, '+ Wgraj własny dźwięk (MP3, OGG, WAV)'),
+          file ? h('button', { class: 'danger', onclick: () => this.hass.callWS({ type: 'panelpilot/admin/sound_delete', name: file.name })
+            .then(() => { s.list = null; set('sound', 'gong', true); }) }, 'Usuń „' + file.name + '”') : null,
+          upload),
+        h('div', { class: 'row2' },
+          field('Głośność (%)', text(b.soundVol == null ? 80 : b.soundVol, v => set('soundVol', v === '' ? 80 : Number(v)), { type: 'number', min: 5, max: 100 })),
+          field('Ile razy zagrać', select(String(b.soundRepeat || 1), [['1', 'Raz'], ['2', '2 razy'], ['3', '3 razy'], ['4', '4 razy'], ['5', '5 razy']], v => set('soundRepeat', Number(v))))),
+        h('p', { class: 'dim' }, 'Dźwięk milknie, gdy ktoś dotknie okna domofonu. Głośność zależy też od głośności multimediów w panelu. Wgrane pliki są w folderze config/panelpilot_sounds (do 2 MB).')) : null];
   }
 
   /** go2rtc: wynik wykrywania (adres i strumienie) wspólny dla listy strumieni i sekcji z adresem. */

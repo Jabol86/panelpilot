@@ -14,8 +14,8 @@ from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.typing import ConfigType
 
 from . import websocket
-from .const import CONF_SIDEBAR, DOMAIN, EDITOR_PATH, PLATFORMS, STATIC_URL, VERSION
-from .http import PairView, StaticView
+from .const import CONF_SIDEBAR, DOMAIN, EDITOR_PATH, PLATFORMS, SOUNDS_DIR, SOUNDS_URL, STATIC_URL, VERSION
+from .http import PairView, SoundView, StaticView
 from .hub import Hub
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -28,6 +28,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     websocket.async_register(hass)
     hass.http.register_view(PairView())
     hass.http.register_view(StaticView(STATIC_URL, FRONTEND))
+    hass.http.register_view(SoundView(SOUNDS_URL, Path(hass.config.path(SOUNDS_DIR))))
 
     def targets(call: ServiceCall) -> tuple[Hub, list[str]]:
         hub = hass.data.get(DOMAIN)

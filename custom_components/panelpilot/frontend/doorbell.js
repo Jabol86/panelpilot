@@ -15,20 +15,14 @@
     if (hit) { open(true); if (d.chime !== false) chime(); }
   });
 
+  // Dźwięk wybrany w edytorze (wbudowany albo własny plik); milknie po zamknięciu okna, „Słuchaj” i „Rozmawiaj”.
+  let hush = null;
   function chime() {
-    try {
-      const a = new AudioContext();
-      [[880, 0], [660, 0.35]].forEach(([f, at]) => {
-        const o = a.createOscillator(), g = a.createGain();
-        o.frequency.value = f; o.connect(g); g.connect(a.destination);
-        g.gain.setValueAtTime(0.0001, a.currentTime + at);
-        g.gain.exponentialRampToValueAtTime(0.4, a.currentTime + at + 0.03);
-        g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + at + 0.9);
-        o.start(a.currentTime + at); o.stop(a.currentTime + at + 1);
-      });
-      setTimeout(() => a.close(), 2500);
-    } catch (e) { /* bez dźwięku */ }
+    const d = P.doorbellConfig;
+    if (hush) hush();
+    hush = DP.playSound(d.sound || 'gong', d.soundVol, d.soundRepeat);
   }
+  function quiet() { if (hush) { hush(); hush = null; } }
 
   function open(rang) {
     const d = P.doorbellConfig;
@@ -54,6 +48,8 @@
       if (tap) b.addEventListener('click', () => { if (P.ha.preview) opened(a); else P.trigger(b._tile); });
       el.querySelector('.bell-actions').append(b);
     });
+    // Dotknięcie czegokolwiek w oknie (także przytrzymanie furtki) wycisza dzwonek.
+    el.addEventListener('pointerdown', quiet);
     el.addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (b && !P.ha.preview) ({ listen, talk, close })[b.dataset.b](); });
     document.getElementById('root').append(el);
     connect(null);
@@ -81,6 +77,7 @@
   }
 
   function close() {
+    quiet();
     if (!el) return;
     clearInterval(ticker); clearInterval(snap);
     talking = listening = false;
