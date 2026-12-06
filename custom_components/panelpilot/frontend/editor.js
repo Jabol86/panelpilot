@@ -1132,7 +1132,9 @@ class PanelPilotEditor extends HTMLElement {
       if (file.size > 2 * 1024 * 1024) { this.toast('Plik może mieć najwyżej 2 MB', true); return; }
       const rd = new FileReader();
       rd.onload = () => this.hass.callWS({ type: 'panelpilot/admin/sound_upload', name: file.name, data: String(rd.result).split(',')[1] || '' })
-        .then(r => { s.list = null; set('sound', r.url, true); this.toast('Wgrano „' + r.name + '”. Zapisz domofon, żeby panele go użyły.'); }, err => this.toast('Nie udało się wgrać: ' + (err.message || err), true));
+        .then(r => { s.list = null; set('sound', r.url, true); this.toast('Wgrano „' + r.name + '”. Zapisz domofon, żeby panele go użyły.'); }, err => this.toast(err && err.code === 'unknown_command'
+          ? 'Home Assistant ma jeszcze starą wersję integracji. Zrestartuj HA (Ustawienia → System → Uruchom ponownie) i spróbuj jeszcze raz.'
+          : 'Nie udało się wgrać: ' + (err.message || err), true));
       rd.readAsDataURL(file);
     } });
     const play = () => { if (this._hush) this._hush(); this._hush = this.DP.playSound(cur, b.soundVol, b.soundRepeat); };
@@ -1143,7 +1145,7 @@ class PanelPilotEditor extends HTMLElement {
         field('Dźwięk', h('div', { style: 'display:flex;gap:6px;align-items:center' },
           select(own ? '__url' : cur, opts, v => set('sound', v === '__url' ? (own ? cur : '/local/') : v, true)),
           h('button', { onclick: play, title: 'Odsłuchaj na tym komputerze' }, '▶ Odsłuchaj'))),
-        own ? field(this.lbl('Adres pliku', 'Plik z folderu config/www Home Assistanta jako /local/nazwa.mp3 albo pełny adres http(s). Panel musi mieć do niego dostęp.'),
+        own ? field(this.lbl('Adres pliku', 'Adres /local/ to folder www w konfiguracji Home Assistanta (udział sieciowy config → www; jeśli go nie ma, utwórz go i zrestartuj HA). Plik config/www/dzwonek.mp3 ma adres /local/dzwonek.mp3. Można też podać pełny adres http(s).'),
           text(cur, v => set('sound', v.trim()), { placeholder: '/local/dzwonek.mp3' })) : null,
         h('div', { class: 'btns', style: 'justify-content:flex-start' },
           h('button', { onclick: () => upload.click() }, '+ Wgraj własny dźwięk (MP3, OGG, WAV)'),
