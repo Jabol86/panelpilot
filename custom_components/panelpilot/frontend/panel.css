@@ -8,12 +8,16 @@ button { border: 0; background: none; padding: 0; }
   position: absolute; top: 50%; left: 50%; display: flex; flex-direction: column; padding: var(--gap); color: var(--ink); background: var(--bg) var(--image) center / cover; overflow: hidden; }
 #grid { flex: 1; min-height: 0; display: grid; gap: var(--gap); touch-action: none; }
 /* Odjeżdżająca strona przy zmianie stron (kopia siatki nad nową). */
-.ghost-grid { position: absolute; display: grid; gap: var(--gap); pointer-events: none; z-index: 1; }
+.ghost-grid { position: absolute; display: grid; gap: var(--gap); pointer-events: none; z-index: 1; will-change: transform, opacity; }
+/* Przesuwana strona dostaje własną warstwę: kafelki (cienie, gradienty) rysują się raz, a nie w każdej klatce. */
+#grid.moving { will-change: transform, opacity; }
+#grid.moving .tile:active, .ghost-grid .tile { filter: none !important; }
+.ghost-grid .tile, .ghost-grid .tile * { animation: none !important; transition: none !important; }
 .ic { width: 26px; height: 26px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .ic.mdi { fill: currentColor; stroke: none; }
 small { font-size: .6em; color: var(--ink2); font-weight: 400; }
 
-.tile { position: relative; overflow: hidden; min-width: 0; min-height: 0; padding: 8px 12px; border-radius: var(--radius); background: color-mix(in srgb, var(--tile) var(--alpha), transparent); display: flex; gap: 4px 12px; }
+.tile { position: relative; overflow: hidden; min-width: 0; min-height: 0; padding: 8px 12px; border-radius: var(--radius); background: color-mix(in srgb, var(--tile) var(--alpha), transparent); display: flex; gap: 4px 12px; color: var(--ink); }
 .tile.stack { flex-direction: column; justify-content: center; }
 .tile.row { align-items: center; }
 .tile.mini { flex-direction: column; align-items: center; justify-content: center; padding: 4px; text-align: center; gap: 2px; }
@@ -483,15 +487,18 @@ input[type=range] { accent-color: var(--on); min-width: 0; height: 40px; width: 
   box-shadow: 4px 6px 12px rgba(0, 0, 0, .16), -2px -2px 6px rgba(255, 255, 255, .06);
 }
 #root[data-style=soft][data-light="1"] .tile:not(.plain) { box-shadow: 4px 6px 12px rgba(40, 55, 70, .16), -4px -4px 10px rgba(255, 255, 255, .85); }
-#root[data-style=soft] .nm { font-weight: 400; color: var(--ink2); }
-#root[data-style=soft] .val, #root[data-style=soft] .clock { font-weight: 300; }
+#root[data-style=soft] .nm { font-weight: 500; }
+#root[data-style=soft] .val { font-weight: 400; }
+#root[data-style=soft] .clock { font-weight: 300; }
 #root[data-style=soft]:not([data-on=outline]) .tile.on:not(.plain) {
   background: linear-gradient(150deg, color-mix(in srgb, var(--on) 82%, #fff), var(--on));
   border-color: color-mix(in srgb, var(--on) 80%, #fff);
   box-shadow: 3px 5px 12px color-mix(in srgb, var(--on) 40%, transparent);
 }
 #root[data-style=soft]:not([data-on=outline]) .tile.on:not(.plain) :is(.nm, .st, .val, .lbl, .tmr),
-#root[data-style=soft]:not([data-on=outline]) .tile.on:not(.plain) > .ic { color: #fff; }
+#root[data-style=soft]:not([data-on=outline]) .tile.on:not(.plain) > .ic { color: var(--on-ink, #fff); }
+/* Jasny motyw: stan i ikona włączonego kafelka w kolorze podświetlenia są przyciemnione (żółty na białym jest nieczytelny). */
+#root[data-light="1"]:not([data-style=soft]):not([data-on=outline]) .tile.on > .ic, #root[data-light="1"]:not([data-style=soft]):not([data-style=glass]):not([data-on=outline]) .tile.on .st { color: color-mix(in srgb, var(--on) 62%, #000); }
 #root[data-style=soft] .sec-l { height: 2px; background: var(--accent); opacity: .8; }
 #root[data-style=soft] #ptitle { color: var(--accent); font-weight: 300; }
 

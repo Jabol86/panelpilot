@@ -193,7 +193,7 @@
     // Jasna wersja „Nocnego szkła” na dzień: biel, ta sama czerwień, ciemny tekst; dobrze widoczna w słońcu.
     'Dzienne szkło': { style: 'glass', bg: '#eceef0', tile: '#ffffff', tile2: '#e3e6e9', ink: '#0d0d0d', ink2: '#5a6066', accent: '#d8121b', on: '#d8121b', good: '#13804f', warn: '#c62a1e', radius: 12, onStyle: 'outline' },
     // Jasny, miękki: szare tło, lekko wypukłe kafelki z cieniem, cienkie pismo, włączone wypełnione błękitem z białym tekstem.
-    Błękit: { style: 'soft', bg: '#e4e8ec', tile: '#f3f5f7', tile2: '#e3e8ed', ink: '#3b434b', ink2: '#868f98', accent: '#149ae0', on: '#149ae0', good: '#1f9d63', warn: '#e0522c', radius: 18, onStyle: '' },
+    Błękit: { style: 'soft', bg: '#e4e8ec', tile: '#f3f5f7', tile2: '#e3e8ed', ink: '#22282e', ink2: '#5d666f', accent: '#149ae0', on: '#149ae0', good: '#1f9d63', warn: '#e0522c', radius: 18, onStyle: '' },
     // Terminal HUD: pomarańcz na czerni, ścięte rogi, pasy ostrzegawcze, siatka sześciokątów, pismo maszynowe.
     Terminal: { style: 'hud', bg: '#050403', tile: '#0e0a05', tile2: '#1f1408', ink: '#ffd9a8', ink2: '#c8782c', accent: '#ff7a00', on: '#ff7a00', good: '#6dff8a', warn: '#ff2a2a', radius: 2, onStyle: '' },
   };
@@ -215,9 +215,19 @@
     const [r, g, b] = [0, 2, 4].map(i => parseInt(x.slice(i, i + 2), 16));
     return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.5;
   };
+  /** Kolor pisma na tle w danym kolorze: czarny na jasnym (żółty, limonka, zieleń), biały na ciemnym (błękit, czerwień). */
+  DP.inkOn = c => {
+    if (!DP.isColor(c)) return '';
+    let x = c.slice(1);
+    if (x.length < 6) x = x.slice(0, 3).split('').map(d => d + d).join('');
+    const lin = v => (v /= 255) <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    const [r, g, b] = [0, 2, 4].map(i => lin(parseInt(x.slice(i, i + 2), 16)));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.36 ? '#121518' : '#ffffff';
+  };
   DP.applyTheme = (root, theme) => {
     const t = Object.assign({}, DP.THEMES.Grafit, theme);
     Object.keys(DP.THEME_FIELDS).forEach(k => { if (DP.isColor(t[k])) root.style.setProperty('--' + k, t[k]); });
+    root.style.setProperty('--on-ink', DP.inkOn(t.on) || '#fff');
     root.style.setProperty('--radius', (Number(t.radius) >= 0 && t.radius !== '' && t.radius != null ? Math.min(40, +t.radius) : 16) + 'px');
     root.style.setProperty('--scale', Math.max(0.8, Math.min(1.5, +t.scale || 1)));
     root.style.setProperty('--alpha', Math.max(20, Math.min(100, +t.opacity || 100)) + '%');

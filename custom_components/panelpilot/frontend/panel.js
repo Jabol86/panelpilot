@@ -287,12 +287,18 @@
 
   /** Kolory z kafelka, a na wierzchu z pierwszego spełnionego warunku. */
   function styleTile(el, t, rule) {
-    ['--tile', '--on', '--accent', '--icbg'].forEach(v => el.style.removeProperty(v));
+    ['--tile', '--on', '--accent', '--icbg', '--on-ink', '--ink', '--ink2'].forEach(v => el.style.removeProperty(v));
     el.classList.remove('icbg');
     const dayDrop = $('root').dataset.daytheme === 'on';
     const bg = rule && DP.isColor(rule.bg) ? rule.bg : dayDrop ? '' : t.bg, color = rule && DP.isColor(rule.color) ? rule.color : t.color;
-    if (DP.isColor(bg)) el.style.setProperty('--tile', bg);
-    if (DP.isColor(color)) ['--accent', '--on'].forEach(v => el.style.setProperty(v, color));
+    // Własne tło kafelka: pismo czarne albo białe, zależnie od jasności tła (żeby dało się je przeczytać).
+    if (DP.isColor(bg)) {
+      el.style.setProperty('--tile', bg);
+      const ink = DP.inkOn(bg);
+      el.style.setProperty('--ink', ink);
+      el.style.setProperty('--ink2', 'color-mix(in srgb, ' + ink + ' 72%, ' + bg + ')');
+    }
+    if (DP.isColor(color)) { ['--accent', '--on'].forEach(v => el.style.setProperty(v, color)); el.style.setProperty('--on-ink', DP.inkOn(color)); }
     if (DP.isColor(t.iconBg)) { el.classList.add('icbg'); el.style.setProperty('--icbg', t.iconBg); }
   }
   Panel.entitiesOf = entitiesOf;
@@ -337,6 +343,9 @@
   }
 
   function render() {
+    // Każde wywołanie unieważnia budowę strony odłożoną przez poprzednie (animacja zmiany strony).
+    const token = render.token = (render.token || 0) + 1;
+    $('grid').style.opacity = '';
     if (coded() && (ha.preview || ha.online || codeKey)) return renderCode();
     if (codeKey) { codeKey = ''; Panel.code.unmount(); }
     $('root').classList.remove('full');
@@ -361,9 +370,11 @@
       ghost.append(...grid.childNodes);
       grid.after(ghost);
     }
+    const pg = pages[page];
+    const build = () => {
     grid.style.gridTemplateColumns = 'repeat(' + f.cols + ',minmax(0,1fr))';
-    grid.style.gridTemplateRows = DP.rowTracks(pages[page].placed, f.rows, widgets).map(v => 'minmax(0,' + v + 'fr)').join(' ');
-    grid.replaceChildren(...pages[page].placed.map(p => {
+    grid.style.gridTemplateRows = DP.rowTracks(pg.placed, f.rows, widgets).map(v => 'minmax(0,' + v + 'fr)').join(' ');
+    grid.replaceChildren(...pg.placed.map(p => {
       const t = p.tile, el = document.createElement('div'), def = widgets[t.type];
       // „Ikona nad tekstem” (column) działa także w niskim kafelku (h=1), który domyślnie ma ikonę obok tekstu.
       const col = (t.layout || (dash.theme || {}).layout) === 'column' && def && !def.noIcon;
@@ -391,20 +402,38 @@
       updateTile(el);
       return el;
     }));
+    };
     // Po przeciągnięciu palcem animacja zaczyna się tam, gdzie palec zostawił stronę.
     const from = render.dragFrom || 0;
     render.dragFrom = null;
     grid.style.transform = ''; grid.style.opacity = '';
     if (ghost) {
       const order = navOrder(), dir = from ? (from < 0 ? 1 : -1) : order.indexOf(page) >= order.indexOf(prev) ? 1 : -1;
-      const opt = { duration: from ? 260 : 340, easing: 'cubic-bezier(.22,.8,.24,1)' };
+      const opt = { duration: from ? 240 : 300, easing: 'cubic-bezier(.22,.8,.24,1)' };
       const off = (d, px) => 'translateX(calc(' + d * 100 + '% + ' + (d * 24 + (px || 0)) + 'px))';
       const out = anim === 'fade' ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: 'translateX(' + from + 'px)', opacity: ghost.style.opacity || 1 }, { transform: off(-dir), opacity: 0.4 }];
       const inn = anim === 'fade' ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: off(dir, from), opacity: 0.4 }, { transform: 'none', opacity: 1 }];
       ghost.style.transform = ''; ghost.style.opacity = '';
+      // Stara strona odjeżdża od razu (animacja na warstwie, bez przerysowywania), a nowa buduje się
+      // dopiero w następnej klatce. Wcześniej najpierw powstawały wszystkie kafelki, a dopiero potem
+      // ruszała animacja, więc na słabym panelu strona „stała” po puszczeniu palca.
       ghost.animate(out, opt).onfinish = () => ghost.remove();
-      grid.animate(inn, opt);
-    }
+      grid.classList.add('moving');
+      grid.replaceChildren();
+      grid.style.opacity = '0';
+      let built = false;
+      const go = () => {
+        if (built || render.token !== token) return;
+        built = true;
+        build();
+        grid.style.opacity = '';
+        const a = grid.animate(inn, opt);
+        a.onfinish = a.oncancel = () => { if (render.token === token) grid.classList.remove('moving'); };
+      };
+      // Po dwóch klatkach (stara strona już jedzie); zapasowo po 60 ms, gdy klatki są wstrzymane.
+      requestAnimationFrame(() => requestAnimationFrame(go));
+      setTimeout(go, 60);
+    } else { grid.classList.remove('moving'); build(); }
     render.shown = page;
     renderNav();
     if (ha.online && !ha.preview) ha.watch(watched()).catch(e => console.warn(e));
@@ -538,7 +567,10 @@
       const [dx, dy] = local(e.clientX - down.x, e.clientY - down.y);
       if (!down.axis && Math.hypot(dx, dy) > 12) down.axis = Math.abs(dx) > Math.abs(dy) * 1.3 ? 'x' : 'y';
       if (down.axis !== 'x') return;
-      const g = $('grid'), can = pageFor(dx < 0 ? 'left' : 'right') >= 0, off = can ? dx : dx * 0.25;
+      const g = $('grid');
+      // Własna warstwa na czas przesuwania: przesunięcie bez przerysowywania kafelków w każdej klatce.
+      g.classList.add('moving');
+      const can =pageFor(dx < 0 ? 'left' : 'right') >= 0, off = can ? dx : dx * 0.25;
       g.style.transform = 'translateX(' + off + 'px)';
       g.style.opacity = can ? String(1 - Math.min(0.5, Math.abs(dx) / (g.offsetWidth || 1))) : '';
       down.drag = off;
@@ -577,10 +609,15 @@
   function snapBack(from) {
     render.dragFrom = null;
     const g = $('grid');
-    if (from == null || !g.style.transform) { g.style.transform = ''; g.style.opacity = ''; return; }
+    // Zmiana strony już trwa (render ustawił przezroczystość i animację): nie przeszkadzamy.
+    if (g.style.opacity === '0') return;
+    const t = render.token;
+    if (from == null || !g.style.transform) { g.style.transform = ''; g.style.opacity = ''; if (!g.getAnimations || !g.getAnimations().length) g.classList.remove('moving'); return; }
     const start = [{ transform: g.style.transform, opacity: g.style.opacity || 1 }, { transform: 'none', opacity: 1 }];
     g.style.transform = ''; g.style.opacity = '';
-    if (g.animate) g.animate(start, { duration: 220, easing: 'cubic-bezier(.22,.8,.24,1)' });
+    if (!g.animate) return g.classList.remove('moving');
+    const a = g.animate(start, { duration: 200, easing: 'cubic-bezier(.22,.8,.24,1)' });
+    a.onfinish = () => { if (render.token === t) g.classList.remove('moving'); };
   }
 
   /** Dokąd prowadzi gest w danym kierunku, jeśli zmienia stronę (inaczej -1); bez wykonywania go. */
