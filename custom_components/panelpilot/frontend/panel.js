@@ -188,12 +188,20 @@
       Pozostałe ustawienia (wielkość, czcionki, tło-obraz, ikony) zostają z motywu pulpitu. */
   function themeNow(force) {
     const t = (dash && dash.theme) || {}, day = DP.THEMES[t.day];
-    let isDay = false;
+    let isDay = false, why = 'jeden motyw (bez motywu na dzień)';
     if (day) {
       const sun = Panel.state('sun.sun');
       // W podglądzie edytora o dniu decyduje przełącznik „Widok nocny”, żeby dało się obejrzeć oba motywy.
-      isDay = t.dayBy === 'sun' && sun && !ha.preview ?sun.state === 'above_horizon' : !dark;
+      if (ha.preview) { isDay = !dark; why = 'podgląd'; }
+      else if (t.dayBy === 'sun' && sun && sun.state !== 'unavailable' && sun.state !== 'unknown') { isDay = sun.state === 'above_horizon'; why = 'słońce ' + (isDay ? 'nad horyzontem' : 'pod horyzontem'); }
+      else if (t.dayBy === 'sun') {
+        // Bez encji sun.sun: same godziny nocne z ustawień panelu (bez czujnika światła – chodzi o porę dnia, nie o ciemny pokój).
+        const h = new Date().getHours(), a = +cfg.nightFrom, b = +cfg.nightTo;
+        isDay = !(a > b ? h >= a || h < b : h >= a && h < b);
+        why = 'brak encji sun.sun, według godzin nocnych panelu';
+      } else { isDay = !dark; why = isDay ? 'dzień panelu' : 'noc panelu (godziny nocne albo ciemno w pokoju)'; }
     }
+    themeNow.why = (isDay ? 'dzienny „' + t.day + '”' : 'zwykły') + ' – ' + why;
     if (!force && isDay === themeNow.day) return;
     themeNow.day = isDay;
     const root = $('root');
@@ -666,6 +674,8 @@
     document.querySelectorAll('.tile[data-type=clock]').forEach(updateTile);
     document.querySelectorAll('.tile.has-tmr').forEach(tileTimer);
     if (ha.preview) return;
+    // Motyw na dzień według godzin (gdy brak sun.sun) musi się przełączyć sam o pełnej godzinie.
+    themeNow();
     // „Blisko” bez nowych odczytów wygasa po HOLD_MAX: raport sam sprawdza, czy coś się zmieniło.
     if (sensors.proximity) report();
     // Co minutę: czy integracja nadal nas widzi? Po jej przeładowaniu stara subskrypcja jest martwa.
@@ -834,7 +844,7 @@
     const now = Math.round((manual != null ? manual : updateDark.level == null ? 204 : updateDark.level) / 2.55);
     const el = sheet('Panel', '<div class="bright"><span>Jasność</span><input type="range" min="1" max="100" value="' + now + '" aria-label="Jasność"><b>' + now + '%</b>'
       + btn('auto', manual == null ? 'Automatycznie ✓' : 'Automatycznie') + '</div>'
-      + '<p class="dim">Pulpit, jasność w dzień i w nocy oraz obrót ustawisz w Home Assistant: Ustawienia → Urządzenia oraz usługi → Panel Pilot → Konfiguruj.</p><p class="dim">' + esc(info.name || 'Przeglądarka') + ' · ' + DP.FORMATS[fmt].name + ' ' + innerWidth + '×' + innerHeight + ' · aplikacja ' + esc(info.version || 'web') + ' · integracja ' + esc(loadedVersion || '?') + '</p>',
+      + '<p class="dim">Pulpit, jasność w dzień i w nocy oraz obrót ustawisz w Home Assistant: Ustawienia → Urządzenia oraz usługi → Panel Pilot → Konfiguruj.</p><p class="dim">' + esc(info.name || 'Przeglądarka') + ' · ' + DP.FORMATS[fmt].name + ' ' + innerWidth + '×' + innerHeight + ' · aplikacja ' + esc(info.version || 'web') + ' · integracja ' + esc(loadedVersion || '?') + '</p><p class="dim">Motyw: ' + esc(themeNow.why || '') + '</p>',
       (bell.entity || bell.camera ? btn('bell', 'Domofon') : '') + btn('reload', 'Odśwież') + btn('out', 'Wyloguj') + (native && native.openSetup ? btn('setup', 'Ustawienia aplikacji') : '') + btn('close', 'Zamknij', 'primary'));
     const range = el.querySelector('.bright input'), label = el.querySelector('.bright b');
     range.addEventListener('input', () => { manual = Math.max(3, Math.round(range.value * 2.55)); label.textContent = range.value + '%'; el.querySelector('[data-act=auto]').textContent = 'Automatycznie'; updateDark(true); });

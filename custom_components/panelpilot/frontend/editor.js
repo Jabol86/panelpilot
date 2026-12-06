@@ -978,6 +978,8 @@ class PanelPilotEditor extends HTMLElement {
       t.day ? h('div', { class: 'indent' },
         field(this.lbl('Kiedy jest dzień', '„Jak noc panelu”: według godzin nocnych i czujnika światła z ustawień panelu (to samo, co przygasza ekran). „Według słońca”: encja sun.sun, jasny motyw od wschodu do zachodu słońca.'),
           select(t.dayBy || '', [['', 'Jak noc panelu (godziny, czujnik światła)'], ['sun', 'Według słońca (wschód – zachód)']], v => setFull('dayBy', v))),
+        t.dayBy === 'sun' ? h('p', { class: 'dim' }, this.hass.states['sun.sun'] ? 'Słońce teraz: ' + (this.hass.states['sun.sun'].state === 'above_horizon' ? 'nad horyzontem, panel pokazuje motyw na dzień.' : 'pod horyzontem, panel pokazuje motyw nocny.') : 'Brak encji sun.sun (integracja „Słońce” w HA). Bez niej panel liczy dzień według godzin nocnych z ustawień panelu.') : null,
+        h('p', { class: 'dim' }, 'Wygaszacz jest zawsze czarny, niezależnie od motywu.'),
         field(this.lbl('Własne tła kafelków w dzień', 'Ciemne tła ustawione w pojedynczych kafelkach wyglądałyby w jasnym motywie jak plamy, dlatego w dzień są domyślnie pomijane. Kolory z warunków działają zawsze.'),
           select(t.dayTiles || '', [['', 'Pomiń (kafelki w kolorach motywu)'], ['keep', 'Zostaw']], v => setFull('dayTiles', v)))) : null,
       h('h3', {}, 'Czcionki'),

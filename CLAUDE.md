@@ -272,6 +272,10 @@ Zgłoszenie: „mam najnowszą wersję, ale wielu funkcji nie mam w edytorze”.
 
 - Zgłoszenie: w jasnym motywie białe logo stacji radia na jasnych przyciskach niewidoczne. `logoTone()`/`toneLogos()` w widgets.js (odtwarzacz i TV): canvas 48 px, średnia jasność nieprzezroczystych pikseli → `button[data-logo]` = light / dark / mid (nasycone kolory) / box (logo z własnym tłem) / unknown. CSS: w jasnym motywie (`data-light`) `light` → ciemny przycisk, `unknown` → ciemny obrys; w ciemnym `dark` → jasny przycisk. `.mu-bg` w jasnym słabsze (0,22). Sprawdzone na atrapie testowymi PNG, **nie potwierdzono** z logo właściciela.
 
+### v0.1.45
+
+- Zgłoszenie: 10:34, „Według słońca”, panel dalej czarny (Czerń w nocy, Błękit w dzień). Przyczyna nieznana; na atrapie działa. Możliwe: brak `sun.sun` (wtedy było `!dark`, czyli też czujnik światła w ciemnym pokoju), stara wersja albo wygaszacz (zawsze czarny, `#saver` background #000). Teraz bez `sun.sun` liczą się same godziny nocne panelu; `themeNow()` też w `tick()`; `themeNow.why` w ustawieniach panelu („Motyw: dzienny „Błękit” – słońce nad horyzontem”). Edytor pokazuje stan sun.sun albo ostrzeżenie o jego braku i że wygaszacz jest zawsze czarny. **Czekamy**, co pokazuje linia „Motyw:” na panelu.
+
 ## Instalacja przez HACS
 
 Właściciel chce instalować PanelPilot z GitHuba przez HACS. To **integracja**, nie dodatek Supervisora. HACS nie widzi prywatnych repozytoriów. Kiedy właściciel się zgodzi:
